@@ -58,10 +58,10 @@ const StockLedgerPrint = ({ data = [], printRecord = null, filters = null }) => 
             Supply Chain
           </Text>
           <Text style={{ fontSize: 12, marginTop: 2 }}>
-            OFFICE: 3 Shahid Tajuddin Ahmed Sharani, 3rd Floor, Maghbazar, Dhaka-1217.
+            OFFICE: 123 Business Avenue, Suite 100, Demo City.
           </Text>
           <Text style={{ fontSize: 10, marginTop: 1, color: "#444" }}>
-            Farm: Shanbandha, Sagardighi, Ghatail, Tangail | Contact: 01705463375, 02-9356947
+            Farm: Demo Farm, Demo City | Contact: +1 555 0100, +1 555 0101
           </Text>
         </View>
 

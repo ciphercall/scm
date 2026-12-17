@@ -421,10 +421,10 @@ function QuotationPrint({
           <View style={styles.companyInfoWrap}>
             <Text style={styles.companyName}>{companyName}</Text>
             <Text style={styles.companyMeta}>
-              OFFICE: 3 Shahid Tajuddin Ahmed Sharani, 3rd Floor, Maghbazar, Dhaka-1217.
+              OFFICE: 123 Business Avenue, Suite 100, Demo City.
             </Text>
             <Text style={styles.companyMeta}>
-              Mobile: 01705463375, 01735-011700, 01763-542551 (Office), 02-9356947
+              Mobile: +1 555 0100
             </Text>
           </View>
           {printRecord?.verificationCode ? (

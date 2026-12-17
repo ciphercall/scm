@@ -16,7 +16,7 @@ const ProductCountReportPrint = React.forwardRef(function ProductCountReportPrin
           Supply Chain
         </h1>
         <p className="text-[10px] text-gray-600 mt-1">
-          OFFICE: 3 Shahid Tajuddin Ahmed Sharani, 3rd Floor, Maghbazar, Dhaka-1217. Phone: 01705-478819
+          OFFICE: 123 Business Avenue, Suite 100, Demo City. Phone: 01705-478819
           (Office), 09611-525236 (IP)
         </p>
         <p className="text-[10px] text-gray-600">

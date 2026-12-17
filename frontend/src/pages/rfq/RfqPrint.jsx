@@ -57,13 +57,13 @@ const RfqPrint = ({ data = [], printRecord = null }) => {
             Supply Chain
           </Text>
           <Text style={{ fontSize: 12, marginTop: 2 }}>
-            OFFICE: 3 Shahid Tajuddin Ahmed Sharani, 3rd Floor, Maghbazar, Dhaka-1217.
+            OFFICE: 123 Business Avenue, Suite 100, Demo City.
           </Text>
           <Text style={{ fontSize: 12, marginTop: 1 }}>
-            Mobile: 01705463375, 01735-011700, 01763-542551 (Office), 02-9356947
+            Mobile: +1 555 0100
           </Text>
           <Text style={{ fontSize: 12, marginTop: 1 }}>
-            FARM: Shanbandha, Sagardighi, Ghatail, Tangail, Mobile: 01705463354
+            FARM: Demo Farm, Demo City, Mobile: +1 555 0100
           </Text>
         </View>
 

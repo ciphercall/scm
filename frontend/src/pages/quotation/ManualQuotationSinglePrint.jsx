@@ -5,7 +5,7 @@ import FakeBarcode from "@/components/printing/FakeBarcode";
 import PdfPrintAuditFooter from "@/components/printing/PdfPrintAuditFooter";
 import { printTimestampEntries } from "@/components/printing/printTimestamps";
 
-const OFFICE_ADDRESS = "OFFICE: 3 Shahid Tajuddin Ahmed Sharani, 3rd Floor, Maghbazar, Dhaka-1217.";
+const OFFICE_ADDRESS = "OFFICE: 123 Business Avenue, Suite 100, Demo City.";
 
 // "Created At" / "Updated At" (date + time) single-line strip — PDF-safe.
 function PrintTimestampStrip({ record, style }) {

@@ -285,8 +285,8 @@ const DynamicPDF = ({
       : config?.portraitWidths || [1.2, 1, 1, 1.8, 0.8],
     companyName: config?.companyName || "Supply Chain",
     companyMeta: config?.companyMeta || [
-      "OFFICE: 3 Shahid Tajuddin Ahmed Sharani, 3rd Floor, Maghbazar, Dhaka-1217.",
-      "Mobile: 01705463375, 01735-011700, 01763-542551 (Office), 02-9356947"
+      "OFFICE: 123 Business Avenue, Suite 100, Demo City.",
+      "Mobile: +1 555 0100"
     ],
     reportTitle: snapshot?.reportTitle || config?.reportTitle || "Dynamic Report",
     taxRate: Number(config?.taxRate || 0),

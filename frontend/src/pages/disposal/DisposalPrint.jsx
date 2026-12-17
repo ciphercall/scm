@@ -639,12 +639,12 @@ function DisposalPrint({
                   <View style={styles.companyInfoWrap}>
                     <Text style={styles.companyName}>{companyName}</Text>
                     <Text style={styles.companyMeta}>
-                      OFFICE: 3 Shahid Tajuddin Ahmed Sharani, 3rd Floor,
-                      Maghbazar, Dhaka-1217.
+                      OFFICE: 3 Business Avenue, 3rd Floor,
+                      Demo City, Demo City.
                     </Text>
                     <Text style={styles.companyMeta}>
-                      Mobile: 01705463375, 01735-011700, 01763-542551 (Office),
-                      02-9356947
+                      Mobile: +1 555 0100 (Office),
+                      +1 555 0101
                     </Text>
                   </View>
                   {printRecord?.verificationCode ? (

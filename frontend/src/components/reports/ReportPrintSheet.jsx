@@ -5,8 +5,8 @@ import { cellText, totalText } from "@/components/reports/ReportTablePreview";
 // the app's dark theme. Rendered hidden and printed with react-to-print.
 const COMPANY = {
   name: "Supply Chain",
-  office: "OFFICE: 3 Shahid Tajuddin Ahmed Sharani, 3rd Floor, Maghbazar, Dhaka-1217.",
-  mobile: "Mobile: 01705463375, 01735-011700, 01763-542551 (Office), 02-9356947",
+  office: "OFFICE: 123 Business Avenue, Suite 100, Demo City.",
+  mobile: "Mobile: +1 555 0100",
 };
 
 const border = "1px solid #0f172a";

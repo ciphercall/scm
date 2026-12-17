@@ -5,7 +5,7 @@ import FakeBarcode from "@/components/printing/FakeBarcode";
 import PdfPrintAuditFooter from "@/components/printing/PdfPrintAuditFooter";
 import logo from "../../assets/images/logo/scm-logo.png";
 
-const OFFICE_ADDRESS = "OFFICE: 3 Shahid Tajuddin Ahmed Sharani, 3rd Floor, Maghbazar, Dhaka-1217.";
+const OFFICE_ADDRESS = "OFFICE: 123 Business Avenue, Suite 100, Demo City.";
 
 const styles = StyleSheet.create({
   page: {
@@ -463,7 +463,7 @@ export default function VendorSinglePrint({ data = [], printRecord = null, confi
                 <Text style={styles.companyName}>{companyName}</Text>
                 <Text style={styles.companyMeta}>{OFFICE_ADDRESS}</Text>
                 <Text style={styles.companyMeta}>
-                  Mobile: 01705463375, 01735-011700, 01763-542551 | Tel: 02-9356947
+                  Mobile: +1 555 0100
                 </Text>
               </View>
               <View style={styles.barcodeCol}>

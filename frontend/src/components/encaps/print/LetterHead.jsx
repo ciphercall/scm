@@ -8,7 +8,7 @@ const LetterHead = () => {
     <GenericLetterHead
       logo={logo}
       name='Supply Chain'
-      line1='OFFICE: 3 Shahid Tajuddin Ahmed Sharani, 3rd Floor, Maghbazar,Dhaka-1217.
+      line1='OFFICE: 3 Business Avenue, 3rd Floor, Demo City,Demo City.
   01705-478819 (Office) 09611-525236 (IP)'
       line2='FEED MILL: Soling Bazar,Garobazar, Ghatail, Tangail, Mobile : 01705-463366'
     />
@@ -31,7 +31,7 @@ export default LetterHead;
 //       <div className="company-info">
 //         <h2 className="company-name">Supply Chain</h2>
 //         <p className="company-line">
-//           OFFICE: 3 Shahid Tajuddin Ahmed Sharani, 3rd Floor, Maghbazar, Dhaka-1217.  
+//           OFFICE: 123 Business Avenue, Suite 100, Demo City.  
 //           <br />
 //           01705-478819 (Office) | 09611-525236 (IP)
 //         </p>

@@ -40,7 +40,7 @@ export default function DebitNotesViewPrints({ data, poweredBy = "Supply Chain" 
               Supply Chain
             </h2>
             <p className="text-xs">
-              <span className="font-semibold">OFFICE:</span> 3 Shahid Tajuddin Ahmed Sharani, Maghbazar, Dhaka-1217.
+              <span className="font-semibold">OFFICE:</span> 123 Business Avenue, Demo City.
             </p>
             <p className="text-xs">
               <span className="font-semibold">Phone:</span> 01705-478819 | <span className="font-semibold">IP:</span> 09611-525236

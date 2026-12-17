@@ -26,7 +26,7 @@ const TransferJustificationPrint = React.forwardRef(function TransferJustificati
       <div className="text-center border-b-2 border-double border-gray-400 pb-3 mb-4">
         <h1 className="text-lg font-bold uppercase tracking-wide text-gray-900">Supply Chain</h1>
         <p className="text-[10px] text-gray-600 mt-1">
-          OFFICE: 3 Shahid Tajuddin Ahmed Sharani, 3rd Floor, Maghbazar, Dhaka-1217. Phone: 01705-478819 (Office), 09611-525236 (IP)
+          OFFICE: 123 Business Avenue, Suite 100, Demo City. Phone: 01705-478819 (Office), 09611-525236 (IP)
         </p>
         <p className="text-[10px] text-gray-600">FEED MILL: Soling Bazar, Garobazar, Ghatail, Tangail. Mobile: 01705-463366</p>
 

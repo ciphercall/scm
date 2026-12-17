@@ -6,8 +6,8 @@ export default function HeaderCom() {
       </p>
 
       <p className="mt-2 text-center text-sm">
-        <span className="font-semibold">OFFICE:</span> 3 Shahid Tajuddin Ahmed
-        Sharani, 3rd Floor, Maghbazar, Dhaka-1217.
+        <span className="font-semibold">OFFICE:</span> 3 Business
+        Avenue, 3rd Floor, Demo City, Demo City.
         <span className="font-semibold"> Phone:</span> 01705-478819 (Office),
         09611-525236 (IP)
       </p>

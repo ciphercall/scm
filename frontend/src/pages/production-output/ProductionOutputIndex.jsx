@@ -763,7 +763,7 @@ const handlePostWithShortfall = async (completeWorkOrder) => {
       </style></head><body>
       <div class="letterhead">
         <p class="company">Supply Chain</p>
-        <p class="addr"><b>OFFICE:</b> 3 Shahid Tajuddin Ahmed Sharani, 3rd Floor, Maghbazar, Dhaka-1217. <b>Phone:</b> 01705-478819 (Office), 09611-525236 (IP)</p>
+        <p class="addr"><b>OFFICE:</b> 123 Business Avenue, Suite 100, Demo City. <b>Phone:</b> 01705-478819 (Office), 09611-525236 (IP)</p>
         <p class="addr"><b>FEED MILL:</b> Soling Bazar, Garobazar, Ghatail, Tangail. <b>Mobile:</b> 01705-463366</p>
       </div>
       <h1>Average Unit Cost by Product</h1>
