@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "build",
+    "src/components/partials/QuickSetting/**/*",
+    "src/pages/vendors/index.jsx",
+    "src/pages/vendors/TableModal.jsx",
+    "src/pages/vendors/VendorUpdateModal.jsx",
+    "src/pages/vendors/model/**/*"
+  ]
+}

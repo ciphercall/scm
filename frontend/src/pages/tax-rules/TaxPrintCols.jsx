@@ -1,0 +1,16 @@
+export const TaxPrintCols = [
+  { key: "id", label: "ID", default: true },
+  { key: "taxCode", label: "Tax Code", default: true },
+  { key: "taxName", label: "Tax Name", default: true },
+  { key: "taxNameBn", label: "Tax Name BN", default: true },
+  { key: "taxType", label: "Tax Type", default: true },
+  { key: "rate", label: "Rate (%)", default: true },
+  { key: "isInclusive", label: "Inclusive", default: true },
+  { key: "company.nameEn", label: "Company", default: true },
+  { key: "category.name", label: "Category", default: false },
+  { key: "effectiveFrom", label: "Effective From", default: true },
+  { key: "effectiveTo", label: "Effective To", default: true },
+  { key: "description", label: "Description", default: false },
+  { key: "status", label: "Status", default: true },
+  { key: "createdBy.name", label: "Created By", default: false },
+];

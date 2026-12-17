@@ -1,0 +1,16 @@
+export const ProductionOutputPrintCols = [
+  { key: "code", label: "Output Ref", default: true },
+  { key: "workOrderCode", label: "Work Order", default: true },
+  { key: "outputDate", label: "Posting Date", default: true },
+  { key: "productName", label: "Product", default: true },
+  { key: "sectorName", label: "Production Sector", default: true },
+  { key: "sectorCode", label: "Sector Code", default: false },
+  { key: "destinationSectorName", label: "Destination Sector", default: true },
+  { key: "batchNo", label: "Batch No", default: false },
+  { key: "plannedQty", label: "Planned", default: true },
+  { key: "actualQty", label: "Actual", default: true },
+  { key: "goodQty", label: "Good Qty", default: true },
+  { key: "rejectQty", label: "Rejected Qty", default: false },
+  { key: "yieldPct", label: "Yield %", default: true },
+  { key: "status", label: "Status", default: true },
+];

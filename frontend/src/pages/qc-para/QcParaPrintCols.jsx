@@ -1,0 +1,18 @@
+export const QcParaPrintCols = [
+  { key: "id", label: "ID", default: true },
+  { key: "parameterCode", label: "Parameter Code", default: true },
+  { key: "parameterName", label: "Parameter Name", default: true },
+  { key: "parameterNameBn", label: "Parameter Name BN", default: false },
+  { key: "category.name", label: "Category", default: true },
+  { key: "product.productName", label: "Product", default: true },
+  { key: "dataType", label: "Data Type", default: true },
+  { key: "unit", label: "Unit", default: true },
+  { key: "minValue", label: "Min Value", default: false },
+  { key: "maxValue", label: "Max Value", default: false },
+  { key: "tolerance", label: "Tolerance", default: false },
+  { key: "isMandatory", label: "Mandatory", default: true },
+  { key: "failOnOutOfRange", label: "Fail On Out Of Range", default: true },
+  { key: "displayOrder", label: "Display Order", default: false },
+  { key: "isActive", label: "Status", default: true },
+  { key: "createdBy.name", label: "Created By", default: false },
+];

@@ -1,0 +1,516 @@
+{
+  "districts": [
+    {
+      "id": "1",
+      "division_id": "1",
+      "name": "Barguna",
+      "bn_name": "বরগুনা",
+      "lat": "22.128",
+      "long": "90.11"
+    },
+    {
+      "id": "2",
+      "division_id": "1",
+      "name": "Barishal",
+      "bn_name": "বরিশাল",
+      "lat": "22.819",
+      "long": "90.369"
+    },
+    {
+      "id": "3",
+      "division_id": "1",
+      "name": "Bhola",
+      "bn_name": "ভোলা",
+      "lat": "22.31",
+      "long": "90.764"
+    },
+    {
+      "id": "4",
+      "division_id": "1",
+      "name": "Jhalokati",
+      "bn_name": "ঝালকাঠি",
+      "lat": "22.572",
+      "long": "90.182"
+    },
+    {
+      "id": "5",
+      "division_id": "1",
+      "name": "Patuakhali",
+      "bn_name": "পটুয়াখালী",
+      "lat": "22.165",
+      "long": "90.407"
+    },
+    {
+      "id": "6",
+      "division_id": "1",
+      "name": "Pirojpur",
+      "bn_name": "পিরোজপুর",
+      "lat": "22.532",
+      "long": "89.992"
+    },
+    {
+      "id": "7",
+      "division_id": "2",
+      "name": "Bandarban",
+      "bn_name": "বান্দরবান",
+      "lat": "21.805",
+      "long": "92.365"
+    },
+    {
+      "id": "8",
+      "division_id": "2",
+      "name": "Brahmanbaria",
+      "bn_name": "ব্রাহ্মণবাড়ীয়া",
+      "lat": "23.953",
+      "long": "91.083"
+    },
+    {
+      "id": "9",
+      "division_id": "2",
+      "name": "Chandpur",
+      "bn_name": "চাঁদপুর",
+      "lat": "23.261",
+      "long": "90.749"
+    },
+    {
+      "id": "10",
+      "division_id": "2",
+      "name": "Chattogram",
+      "bn_name": "চট্টগ্রাম",
+      "lat": "22.447",
+      "long": "91.819"
+    },
+    {
+      "id": "11",
+      "division_id": "2",
+      "name": "Cox's Bazar",
+      "bn_name": "কক্সবাজার",
+      "lat": "21.476",
+      "long": "92.063"
+    },
+    {
+      "id": "12",
+      "division_id": "2",
+      "name": "Cumilla",
+      "bn_name": "কুমিল্লা",
+      "lat": "23.437",
+      "long": "91.033"
+    },
+    {
+      "id": "13",
+      "division_id": "2",
+      "name": "Feni",
+      "bn_name": "ফেনী",
+      "lat": "22.995",
+      "long": "91.412"
+    },
+    {
+      "id": "14",
+      "division_id": "2",
+      "name": "Khagrachhari",
+      "bn_name": "খাগড়াছড়ি",
+      "lat": "23.172",
+      "long": "91.956"
+    },
+    {
+      "id": "15",
+      "division_id": "2",
+      "name": "Lakshmipur",
+      "bn_name": "লক্ষ্মীপুর",
+      "lat": "22.851",
+      "long": "90.854"
+    },
+    {
+      "id": "16",
+      "division_id": "2",
+      "name": "Noakhali",
+      "bn_name": "নোয়াখালী",
+      "lat": "22.658",
+      "long": "91.129"
+    },
+    {
+      "id": "17",
+      "division_id": "2",
+      "name": "Rangamati",
+      "bn_name": "রাঙ্গামাটি",
+      "lat": "22.825",
+      "long": "92.281"
+    },
+    {
+      "id": "18",
+      "division_id": "3",
+      "name": "Dhaka",
+      "bn_name": "ঢাকা",
+      "lat": "23.788",
+      "long": "90.251"
+    },
+    {
+      "id": "19",
+      "division_id": "3",
+      "name": "Faridpur",
+      "bn_name": "ফরিদপুর",
+      "lat": "23.478",
+      "long": "89.836"
+    },
+    {
+      "id": "20",
+      "division_id": "3",
+      "name": "Gazipur",
+      "bn_name": "গাজীপুর",
+      "lat": "24.099",
+      "long": "90.446"
+    },
+    {
+      "id": "21",
+      "division_id": "3",
+      "name": "Gopalganj",
+      "bn_name": "গোপালগঞ্জ",
+      "lat": "23.105",
+      "long": "89.899"
+    },
+    {
+      "id": "22",
+      "division_id": "3",
+      "name": "Kishoreganj",
+      "bn_name": "কিশোরগঞ্জ",
+      "lat": "24.378",
+      "long": "90.943"
+    },
+    {
+      "id": "23",
+      "division_id": "3",
+      "name": "Madaripur",
+      "bn_name": "মাদারীপুর",
+      "lat": "23.222",
+      "long": "90.166"
+    },
+    {
+      "id": "24",
+      "division_id": "3",
+      "name": "Manikganj",
+      "bn_name": "মানিকগঞ্জ",
+      "lat": "23.841",
+      "long": "89.951"
+    },
+    {
+      "id": "25",
+      "division_id": "3",
+      "name": "Munshiganj",
+      "bn_name": "মুন্সিগঞ্জ",
+      "lat": "23.526",
+      "long": "90.416"
+    },
+    {
+      "id": "26",
+      "division_id": "3",
+      "name": "Narayanganj",
+      "bn_name": "নারায়ণগঞ্জ",
+      "lat": "23.724",
+      "long": "90.578"
+    },
+    {
+      "id": "27",
+      "division_id": "3",
+      "name": "Narsingdi",
+      "bn_name": "নরসিংদী",
+      "lat": "24.003",
+      "long": "90.774"
+    },
+    {
+      "id": "28",
+      "division_id": "3",
+      "name": "Rajbari",
+      "bn_name": "রাজবাড়ী",
+      "lat": "23.729",
+      "long": "89.561"
+    },
+    {
+      "id": "29",
+      "division_id": "3",
+      "name": "Shariatpur",
+      "bn_name": "শরিয়তপুর",
+      "lat": "23.245",
+      "long": "90.415"
+    },
+    {
+      "id": "30",
+      "division_id": "3",
+      "name": "Tangail",
+      "bn_name": "টাঙ্গাইল",
+      "lat": "24.358",
+      "long": "90"
+    },
+    {
+      "id": "31",
+      "division_id": "4",
+      "name": "Bagerhat",
+      "bn_name": "বাগেরহাট",
+      "lat": "22.329",
+      "long": "89.744"
+    },
+    {
+      "id": "32",
+      "division_id": "4",
+      "name": "Chuadanga",
+      "bn_name": "চুয়াডাঙ্গা",
+      "lat": "23.609",
+      "long": "88.849"
+    },
+    {
+      "id": "33",
+      "division_id": "4",
+      "name": "Jashore",
+      "bn_name": "যশোর",
+      "lat": "23.089",
+      "long": "89.175"
+    },
+    {
+      "id": "34",
+      "division_id": "4",
+      "name": "Jhenaidah",
+      "bn_name": "ঝিনাইদহ",
+      "lat": "23.488",
+      "long": "89.087"
+    },
+    {
+      "id": "35",
+      "division_id": "4",
+      "name": "Khulna",
+      "bn_name": "খুলনা",
+      "lat": "22.366",
+      "long": "89.453"
+    },
+    {
+      "id": "36",
+      "division_id": "4",
+      "name": "Kushtia",
+      "bn_name": "কুষ্টিয়া",
+      "lat": "23.926",
+      "long": "89.018"
+    },
+    {
+      "id": "37",
+      "division_id": "4",
+      "name": "Magura",
+      "bn_name": "মাগুরা",
+      "lat": "23.444",
+      "long": "89.433"
+    },
+    {
+      "id": "38",
+      "division_id": "4",
+      "name": "Meherpur",
+      "bn_name": "মেহেরপুর",
+      "lat": "23.794",
+      "long": "88.707"
+    },
+    {
+      "id": "39",
+      "division_id": "4",
+      "name": "Narail",
+      "bn_name": "নড়াইল",
+      "lat": "23.131",
+      "long": "89.578"
+    },
+    {
+      "id": "40",
+      "division_id": "4",
+      "name": "Satkhira",
+      "bn_name": "সাতক্ষীরা",
+      "lat": "22.308",
+      "long": "89.143"
+    },
+    {
+      "id": "41",
+      "division_id": "5",
+      "name": "Bogura",
+      "bn_name": "বগুড়া",
+      "lat": "24.824",
+      "long": "89.38"
+    },
+    {
+      "id": "42",
+      "division_id": "5",
+      "name": "Chapainababganj",
+      "bn_name": "চাঁপাইনবাবগঞ্জ",
+      "lat": "24.716",
+      "long": "88.264"
+    },
+    {
+      "id": "43",
+      "division_id": "5",
+      "name": "Joypurhat",
+      "bn_name": "জয়পুরহাট",
+      "lat": "25.093",
+      "long": "89.084"
+    },
+    {
+      "id": "44",
+      "division_id": "5",
+      "name": "Naogaon",
+      "bn_name": "নওগাঁ",
+      "lat": "24.9",
+      "long": "88.752"
+    },
+    {
+      "id": "45",
+      "division_id": "5",
+      "name": "Natore",
+      "bn_name": "নাটোর",
+      "lat": "24.381",
+      "long": "89.087"
+    },
+    {
+      "id": "46",
+      "division_id": "5",
+      "name": "Pabna",
+      "bn_name": "পাবনা",
+      "lat": "24.053",
+      "long": "89.386"
+    },
+    {
+      "id": "47",
+      "division_id": "5",
+      "name": "Rajshahi",
+      "bn_name": "রাজশাহী",
+      "lat": "24.468",
+      "long": "88.651"
+    },
+    {
+      "id": "48",
+      "division_id": "5",
+      "name": "Sirajganj",
+      "bn_name": "সিরাজগঞ্জ",
+      "lat": "24.392",
+      "long": "89.601"
+    },
+    {
+      "id": "49",
+      "division_id": "6",
+      "name": "Dinajpur",
+      "bn_name": "দিনাজপুর",
+      "lat": "25.63",
+      "long": "88.786"
+    },
+    {
+      "id": "50",
+      "division_id": "6",
+      "name": "Gaibandha",
+      "bn_name": "গাইবান্ধা",
+      "lat": "25.298",
+      "long": "89.505"
+    },
+    {
+      "id": "51",
+      "division_id": "6",
+      "name": "Kurigram",
+      "bn_name": "কুড়িগ্রাম",
+      "lat": "25.79",
+      "long": "89.695"
+    },
+    {
+      "id": "52",
+      "division_id": "6",
+      "name": "Lalmonirhat",
+      "bn_name": "লালমনিরহাট",
+      "lat": "26.063",
+      "long": "89.237"
+    },
+    {
+      "id": "53",
+      "division_id": "6",
+      "name": "Nilphamari",
+      "bn_name": "নীলফামারী",
+      "lat": "26.026",
+      "long": "88.93"
+    },
+    {
+      "id": "54",
+      "division_id": "6",
+      "name": "Panchagarh",
+      "bn_name": "পঞ্চগড়",
+      "lat": "26.285",
+      "long": "88.579"
+    },
+    {
+      "id": "55",
+      "division_id": "6",
+      "name": "Rangpur",
+      "bn_name": "রংপুর",
+      "lat": "25.651",
+      "long": "89.237"
+    },
+    {
+      "id": "56",
+      "division_id": "6",
+      "name": "Thakurgaon",
+      "bn_name": "ঠাকুরগাঁও",
+      "lat": "25.99",
+      "long": "88.345"
+    },
+    {
+      "id": "57",
+      "division_id": "7",
+      "name": "Habiganj",
+      "bn_name": "হবিগঞ্জ",
+      "lat": "24.369",
+      "long": "91.432"
+    },
+    {
+      "id": "58",
+      "division_id": "7",
+      "name": "Moulvibazar",
+      "bn_name": "মৌলভীবাজার",
+      "lat": "24.481",
+      "long": "91.916"
+    },
+    {
+      "id": "59",
+      "division_id": "7",
+      "name": "Sunamganj",
+      "bn_name": "সুনামগঞ্জ",
+      "lat": "24.94",
+      "long": "91.346"
+    },
+    {
+      "id": "60",
+      "division_id": "7",
+      "name": "Sylhet",
+      "bn_name": "সিলেট",
+      "lat": "24.92",
+      "long": "91.988"
+    },
+    {
+      "id": "61",
+      "division_id": "8",
+      "name": "Jamalpur",
+      "bn_name": "জামালপুর",
+      "lat": "24.977",
+      "long": "89.847"
+    },
+    {
+      "id": "62",
+      "division_id": "8",
+      "name": "Mymensingh",
+      "bn_name": "ময়মনসিংহ",
+      "lat": "24.699",
+      "long": "90.43"
+    },
+    {
+      "id": "63",
+      "division_id": "8",
+      "name": "Netrakona",
+      "bn_name": "নেত্রকোনা",
+      "lat": "24.871",
+      "long": "90.845"
+    },
+    {
+      "id": "64",
+      "division_id": "8",
+      "name": "Sherpur",
+      "bn_name": "শেরপুর",
+      "lat": "25.083",
+      "long": "90.075"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "title": "Trip Information",
+  "challan": "Challan/Bill No/Invoice No",
+  "load_date": "Load Date",
+  "unload_date": "Unload Date",
+  "load_type": "Load Type",
+  "unload_type": "Unload Type",
+  "about_good": "About Good",
+  "quantity": "Quantity",
+  "note": "Note",
+  "select": "Select",
+  "enter": "Enter"
+}

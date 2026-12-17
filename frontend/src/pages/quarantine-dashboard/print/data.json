@@ -1,0 +1,21 @@
+{
+  "type": "Egg",
+  "month": "December(01-12-2025)-January(31-01-2026)",
+  "qty_unit": "qty",
+  "sale_qty": 13751222.6,
+  "return_qty": 29175,
+  "net_qty": 13722047.6,
+  "production_qty": 13561284,
+  "sale_qty_kg": null,
+  "return_qty_kg": null,
+  "production_qty_kg": null,
+  "sale_amount": 102291931.36,
+  "return_amount": 218504.55,
+  "net_amount": 102073426.81,
+  "qty_change_pct": 3.16,
+  "qty_change_direction": "increase",
+  "qty_change_color": "green",
+  "amount_change_pct": -15.4,
+  "amount_change_direction": "decrease",
+  "amount_change_color": "red"
+}

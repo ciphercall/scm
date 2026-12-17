@@ -1,0 +1,63 @@
+# =============================================================================
+#  SCM / Supply Chain — Docker build context (repository root)
+#
+#  The build context is the whole monorepo (`docker build -f deploy/Dockerfile .`)
+#  because the `assets` stage needs frontend/ and the `vendor`/`app` stages need
+#  backend/. Everything that is not needed inside an image is excluded here —
+#  node_modules/vendor (reinstalled in-image), tests, docs, logs and secrets.
+# =============================================================================
+
+# --- VCS / editors ----------------------------------------------------------
+.git
+.gitignore
+.github
+.idea
+.vscode
+*.lnk
+
+# --- secrets: they are injected at runtime, never baked into an image -------
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+deploy/.env
+
+# --- dependencies (reinstalled in the build stages) -------------------------
+**/node_modules
+backend/vendor
+
+# --- build output / caches --------------------------------------------------
+frontend/dist
+frontend/dev-dist
+frontend/.vite
+backend/public/build
+backend/bootstrap/cache/*.php
+backend/storage/logs/*
+backend/storage/framework/cache/data/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/app/*
+
+# --- tests, docs and test artefacts (not needed at runtime) ----------------
+frontend/tests
+frontend/docs
+frontend/smoke-artifacts
+frontend/tmp
+backend/tests
+backend/docs
+**/phpunit.xml
+**/.phpunit.result.cache
+
+# --- runtime media ----------------------------------------------------------
+backend/public/uploads
+backend/public/images/*
+!backend/public/images/blank-image.png
+
+# --- logs / dumps / misc ----------------------------------------------------
+*.log
+*.dump
+*.sql.gz
+**/*.xlsx
+**/*.zip
+deploy/README.md

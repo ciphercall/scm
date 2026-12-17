@@ -1,0 +1,49 @@
+/* pos-print.scss */
+
+/* This is the receipt container that ensures 80mm roll compatibility */
+.pos-receipt-container {
+  max-width: 300px; /* ~80mm is about 3.14 inches, 300px is close enough */
+  margin: 0 auto;
+  padding: 0;
+  border: 1px solid #ccc;
+  background-color: #fff;
+  color: #000;
+  font-family: "SolaimanLipi", sans-serif; /* Or your desired font */
+
+  /* Adjust these to match your exact needs */
+  font-size: 8px;
+  line-height: 1.1;  /* or 0.7, up to you */
+}
+
+.pos-receipt-header,
+.pos-receipt-footer {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.pos-receipt-logo {
+  width: 80px;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* Example for table styling in the receipt */
+.pos-receipt-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+
+.pos-receipt-table th,
+.pos-receipt-table td {
+  text-align: left;
+  padding: 2px 0;
+  font-size: 8px;
+}
+
+/* This helps hide certain elements in print */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

@@ -1,0 +1,22 @@
+/* ScmDataTable: honor column widths/minWidths; do not crush; scroll when needed. */
+.scm-data-table .rdt_TableCol,
+.scm-data-table .rdt_TableCell {
+  flex-shrink: 0 !important;
+  overflow: hidden;
+}
+
+.scm-data-table .rdt_Table {
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
+}
+
+/* Keep pager below the table (not under overflowing tall rows). */
+.scm-data-table nav,
+.scm-data-table .rdt_Pagination {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 100%;
+}

@@ -1,0 +1,81 @@
+flowchart LR
+
+    classDef hub fill:#d9ebff,stroke:#1f5f8b,color:#102a43,stroke-width:2px
+    classDef transport fill:#fff6de,stroke:#b7791f,color:#5c4400,stroke-width:2px
+    classDef inventory fill:#f4ecff,stroke:#6b46c1,color:#3b2f63,stroke-width:2px
+    classDef finance fill:#ffe5e5,stroke:#c53030,color:#742a2a,stroke-width:2px
+    classDef policy fill:#edf2f7,stroke:#4a5568,color:#1a202c,stroke-width:1.5px,stroke-dasharray: 6 4
+    classDef gap fill:#fde8e8,stroke:#9b2c2c,color:#742a2a,stroke-width:1.5px
+
+    subgraph Intake[Quarantine Intake and Triage]
+        direction TB
+        Sources[Damaged or suspect stock sources<br/>QC failed, receiving, stock check,<br/>entity custody, customer return, manual]:::inventory
+        QEntry[Quarantine Entry created - draft<br/>QRN number, quarantine_items with unitCost]:::inventory
+        QSubmit[Submit - status pending_review<br/>Stock moves available to quarantine pool<br/>ledger quarantine_out and quarantine_in]:::inventory
+        QReview[Start review - status under_review]:::inventory
+        Triage{Item decision<br/>repair, scrap, wastage,<br/>return_to_stock}:::policy
+        OtherPaths[Other decisions<br/>scrap to Scrap Sale - wastage to Wastage and Disposal<br/>return_to_stock restores quarantine to available]:::policy
+        SplitNote[Partial qty allowed<br/>decide-item and decide-split split lines]:::policy
+
+        Sources --> QEntry --> QSubmit --> QReview --> Triage
+        Triage --> OtherPaths
+        SplitNote -. supports .-> Triage
+    end
+
+    subgraph RepairFlow[Repair Order Lifecycle - repair_orders]
+        direction TB
+        RCreate[Create repair order - draft<br/>POST /repair-orders or /from-quarantine/id<br/>repairNo RPR-YYMMnnnn, items from repair lines]:::hub
+        RSubmit[Submit - pending_approval<br/>requires at least one item]:::hub
+        RApprove[Approve - approved<br/>approvedBy and approvedAt stamped]:::hub
+        RStart[Start repair - in_repair<br/>pool move quarantine to in_repair<br/>ledger transfer_out and transfer_in]:::transport
+        RComplete[Complete - completed<br/>per item repairedQty + failedQty = quantity<br/>actualRepairCost, outcome repaired or partially or unrepairable]:::transport
+        RReturn[Return to stock - returned_to_stock<br/>in_repair to available, source sector or main inventory<br/>ledger transfer_out and return_in, repair_return_items audit]:::inventory
+        RCancel[Cancel - cancelled<br/>allowed until returned_to_stock]:::policy
+        FailedPool[failedQty stays parked in in_repair pool<br/>no automatic route to scrap or wastage]:::gap
+
+        RCreate --> RSubmit --> RApprove --> RStart --> RComplete --> RReturn
+        RComplete --> FailedPool
+        RCreate -.-> RCancel
+    end
+
+    subgraph Pools[Stock Pool Map]
+        direction TB
+        PAvail[available pool<br/>issuable good stock]:::inventory
+        PQuar[quarantine pool<br/>isolated suspect stock]:::transport
+        PRep[in_repair pool<br/>stock under repair]:::transport
+        PBack[available pool<br/>repaired items as good stock]:::inventory
+
+        PAvail -->|quarantine submit| PQuar -->|startRepair| PRep -->|returnToStock| PBack
+    end
+
+    subgraph Fin[Financial Layer - Current and Proposed]
+        direction TB
+        FFields[Financial fields today<br/>item estimatedRepairCost and actualRepairCost<br/>order estimatedCost and actualCost<br/>repairVendorId for external repairs]:::finance
+        FToday[Current state - no accounting posting<br/>RepairOrderService never writes Transaction rows<br/>or calls the sales API]:::gap
+        FVendor[Prerequisite - vendor payable ledger<br/>vendor save syncs to sales<br/>POST /api/sales-to-scm/vendor-ledger]:::finance
+        FPost[Proposed - external repair cost voucher<br/>POST /api/sales-to-scm/purchase-accounts<br/>Dr repair expense or repair WIP<br/>Cr vendor payable auto credit]:::finance
+        FPay[Proposed - vendor payment<br/>POST /api/sales-to-scm/payment-invoice<br/>or a dedicated payable settlement endpoint]:::finance
+        FInternal[Internal repairs<br/>no vendor payable - cost stays internal<br/>optionally capitalize into repaired stock value]:::finance
+
+        FFields --> FToday
+        FVendor --> FPost --> FPay
+        FFields -.-> FInternal
+    end
+
+    subgraph Gaps[Known Gaps and Prerequisites]
+        direction TB
+        G1[company_id mismatch - purchase-accounts<br/>requires vendor ledger company_id = 3<br/>but sync creates ledgers with company_id null]:::gap
+        G2[sales-to-scm endpoints are public<br/>no auth - needs shared secret or network rule]:::gap
+        G3[createFromQuarantine baseQuantity bug<br/>uses undefined qty variable]:::gap
+        G4[idempotency - post by repairNo voucherNo<br/>so retries do not double post]:::policy
+        G5[markFailed status exists but unused<br/>failedQty needs a scrap or wastage path]:::gap
+
+        G1 --> G4
+        G2 --> G4
+        G3 --> G5
+    end
+
+    Intake -->|decision: repair| RepairFlow
+    RepairFlow --> Pools
+    RepairFlow -->|repair cost data| Fin
+    Fin --> Gaps
