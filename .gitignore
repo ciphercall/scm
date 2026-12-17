@@ -74,6 +74,7 @@ backend/public/uploads/*
 # --- logs, dumps, throwaway artefacts --------------------------------------
 *.log
 *.dump
+*.sql
 *.sql.gz
 /tmp/
 scratchpad/

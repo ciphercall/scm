@@ -57,6 +57,7 @@ backend/public/images/*
 # --- logs / dumps / misc ----------------------------------------------------
 *.log
 *.dump
+*.sql
 *.sql.gz
 **/*.xlsx
 **/*.zip
