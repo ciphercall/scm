@@ -19,7 +19,7 @@
 services:
   api:
     build:
-      context: ../..
+      context: ..
       dockerfile: deploy/Dockerfile
       target: app
       args:
@@ -164,7 +164,7 @@ services:
 
   web:
     build:
-      context: ../..
+      context: ..
       dockerfile: deploy/Dockerfile
       target: web
       args:
