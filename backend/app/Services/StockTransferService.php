@@ -627,6 +627,15 @@ public function create(array $data): StockTransfer
                 'receivedAt' => now(),
             ]);
 
+            // PCNS: the outbox row commits with the receipt.
+            $eventKey = \App\Pcns\Events::key('stock_transfer.received');
+            if (\App\Pcns\Outbox::enabled($eventKey)) {
+                $record = \App\Pcns\Events::stockTransfer($transfer->id);
+                if ($record) {
+                    \App\Pcns\Outbox::emit($eventKey, $record);
+                }
+            }
+
             return $transfer->fresh('items');
         });
     }

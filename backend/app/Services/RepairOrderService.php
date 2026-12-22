@@ -1148,6 +1148,15 @@ class RepairOrderService
                 ]);
             }
 
+            // PCNS: the outbox row commits with the completion.
+            $eventKey = \App\Pcns\Events::key('repair_order.completed');
+            if (\App\Pcns\Outbox::enabled($eventKey)) {
+                $record = \App\Pcns\Events::repairOrder($order->id);
+                if ($record) {
+                    \App\Pcns\Outbox::emit($eventKey, $record);
+                }
+            }
+
             return $fresh;
         });
     }

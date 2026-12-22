@@ -504,6 +504,15 @@ public function startReview(QuarantineEntry $entry, int $userId): QuarantineEntr
 
         $fresh->startReview($userId);
 
+        // PCNS: a review is underway, so item disposition decisions are pending.
+        $eventKey = \App\Pcns\Events::key('quarantine.decision_pending');
+        if (\App\Pcns\Outbox::enabled($eventKey)) {
+            $record = \App\Pcns\Events::quarantineEntry($fresh->id);
+            if ($record) {
+                \App\Pcns\Outbox::emit($eventKey, $record);
+            }
+        }
+
         return $fresh->fresh(['items.product']);
     });
 }
