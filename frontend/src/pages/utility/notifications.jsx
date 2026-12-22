@@ -119,11 +119,6 @@ export default function NotificationPage() {
               {t("mainHeader.Mark all read", "Mark all read")}
             </button>
           )}
-          {inbox.context?.manage && (
-            <Link to="/notifications/rules" className="pcns-read">
-              {t("mainHeader.Notification rules", "Notification rules")}
-            </Link>
-          )}
         </div>
         {current.error && (
           <button

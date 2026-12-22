@@ -10,7 +10,7 @@ const UPDATE_EVENT = "scm:notification-read-updated";
  */
 const demoEvents = [
   {
-    event_key: "scm.purchase_requisition.submitted",
+    event_key: "scm_demo.purchase_requisition.submitted",
     label: "Purchase requisition submitted",
     default_priority: "high",
     placeholders: ["{id}", "{record_no}"],
@@ -19,7 +19,7 @@ const demoEvents = [
     reminder_allowed: true,
   },
   {
-    event_key: "scm.purchase_order.approved",
+    event_key: "scm_demo.purchase_order.approved",
     label: "Purchase order approved",
     default_priority: "normal",
     placeholders: ["{id}", "{record_no}"],
@@ -28,7 +28,7 @@ const demoEvents = [
     reminder_allowed: false,
   },
   {
-    event_key: "scm.supplier_invoice.approved",
+    event_key: "scm_demo.supplier_invoice.approved",
     label: "Supplier invoice approved",
     default_priority: "normal",
     placeholders: ["{id}", "{record_no}"],
@@ -37,7 +37,7 @@ const demoEvents = [
     reminder_allowed: false,
   },
   {
-    event_key: "scm.supplier_invoice.ledger_sync_failed",
+    event_key: "scm_demo.supplier_invoice.ledger_sync_failed",
     label: "Supplier invoice ledger sync failed",
     default_priority: "critical",
     placeholders: ["{id}", "{record_no}"],
@@ -46,7 +46,7 @@ const demoEvents = [
     reminder_allowed: false,
   },
   {
-    event_key: "scm.inventory.low_stock",
+    event_key: "scm_demo.inventory.low_stock",
     label: "Inventory low stock",
     default_priority: "high",
     placeholders: ["{id}", "{product_no}", "{product_name}"],
@@ -55,7 +55,7 @@ const demoEvents = [
     reminder_allowed: true,
   },
   {
-    event_key: "scm.stock_transfer.received",
+    event_key: "scm_demo.stock_transfer.received",
     label: "Stock transfer received",
     default_priority: "normal",
     placeholders: ["{id}", "{record_no}", "{from_sector}", "{to_sector}"],
@@ -64,7 +64,7 @@ const demoEvents = [
     reminder_allowed: false,
   },
   {
-    event_key: "scm.quarantine.decision_pending",
+    event_key: "scm_demo.quarantine.decision_pending",
     label: "Quarantine decision pending",
     default_priority: "high",
     placeholders: ["{id}", "{record_no}"],
@@ -73,7 +73,7 @@ const demoEvents = [
     reminder_allowed: true,
   },
   {
-    event_key: "scm.repair_order.completed",
+    event_key: "scm_demo.repair_order.completed",
     label: "Repair order completed",
     default_priority: "normal",
     placeholders: ["{id}", "{record_no}"],
@@ -82,7 +82,7 @@ const demoEvents = [
     reminder_allowed: false,
   },
   {
-    event_key: "scm.inventory.expiry_approaching",
+    event_key: "scm_demo.inventory.expiry_approaching",
     label: "Inventory expiry approaching",
     default_priority: "high",
     placeholders: ["{id}", "{product_no}", "{product_name}"],
@@ -95,7 +95,7 @@ const demoEvents = [
 const demoRows = [
   {
     id: "demo-pr",
-    event: "scm.purchase_requisition.submitted",
+    event: "scm_demo.purchase_requisition.submitted",
     title: {
       en: "Requisition awaiting approval",
       bn: "ক্রয় চাহিদা অনুমোদনের অপেক্ষায়",
@@ -108,7 +108,7 @@ const demoRows = [
   },
   {
     id: "demo-po",
-    event: "scm.purchase_order.approved",
+    event: "scm_demo.purchase_order.approved",
     title: { en: "Purchase order approved", bn: "ক্রয় আদেশ অনুমোদিত" },
     body: {
       en: "Purchase order #PO-0001 has been approved.",
@@ -118,7 +118,7 @@ const demoRows = [
   },
   {
     id: "demo-low-stock",
-    event: "scm.inventory.low_stock",
+    event: "scm_demo.inventory.low_stock",
     title: { en: "Low stock", bn: "স্টক কম" },
     body: {
       en: "Demo product (SKU-001) is below its reorder level.",
@@ -128,7 +128,7 @@ const demoRows = [
   },
   {
     id: "demo-ledger",
-    event: "scm.supplier_invoice.ledger_sync_failed",
+    event: "scm_demo.supplier_invoice.ledger_sync_failed",
     title: { en: "Ledger sync failed", bn: "লেজার সিঙ্ক ব্যর্থ" },
     body: {
       en: "Supplier invoice #INV-0001 could not be posted to the accounts ledger.",

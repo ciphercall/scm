@@ -35,7 +35,7 @@ final class Events
 
     public static function app(): string
     {
-        return (string) (config('pcns.app') ?: 'scm');
+        return (string) (config('pcns.app') ?: 'scm_demo');
     }
 
     /** Full hub-facing key: `{app}.{suffix}`. */
