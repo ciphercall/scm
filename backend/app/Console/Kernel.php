@@ -49,6 +49,13 @@ class Kernel extends ConsoleKernel
         $schedule->command('scm:sync-employees-and-vehicles')
             ->cron('0 0 */2 * *')
             ->withoutOverlapping();
+
+        // PCNS: outbox dispatch, reminder re-emits, expiry detector, hub catalog sync.
+        // (Declared in routes/console.php as well; withoutOverlapping() dedupes.)
+        $schedule->command('pcns:dispatch')->everyFiveSeconds()->withoutOverlapping();
+        $schedule->command('pcns:reminders')->everyMinute()->withoutOverlapping();
+        $schedule->command('pcns:scan')->hourly()->withoutOverlapping();
+        $schedule->command('pcns:sync-catalog')->hourly()->withoutOverlapping();
     }
     
     /**

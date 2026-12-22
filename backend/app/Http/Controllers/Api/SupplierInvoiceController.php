@@ -505,8 +505,46 @@ private function isSuperAdmin($user): bool
             return $this->compactInvoiceResponse($result['invoice'])
                 ->additional(['sales_sync' => $result['sales_sync']]);
         } catch (RuntimeException|ValidationException $e) {
+            if ($this->isLedgerSyncFailure($e)) {
+                $this->notifyLedgerSyncFailed($supplierInvoice, $this->ledgerSyncFailureMessage($e));
+            }
             return $this->workflowError($e);
         }
+    }
+
+    /**
+     * PCNS: the Sales ledger posting failure rolled the approval back, so the
+     * event is emitted after the transaction unwound (its own short transaction).
+     */
+    private function notifyLedgerSyncFailed(SupplierInvoice $invoice, ?string $reason): void
+    {
+        $eventKey = \App\Pcns\Events::key('supplier_invoice.ledger_sync_failed');
+        if (! \App\Pcns\Outbox::enabled($eventKey)) {
+            return;
+        }
+        DB::transaction(function () use ($invoice, $eventKey, $reason) {
+            $record = \App\Pcns\Events::supplierInvoice($invoice->id);
+            if ($record) {
+                \App\Pcns\Outbox::emit($eventKey, $record, [
+                    'dedupe_suffix' => 'ledger_sync_failed:'.now()->toDateString(),
+                    'reason' => $reason,
+                ]);
+            }
+        });
+    }
+
+    private function isLedgerSyncFailure(Throwable $e): bool
+    {
+        return $e instanceof ValidationException && isset($e->errors()['sales_ledger']);
+    }
+
+    private function ledgerSyncFailureMessage(Throwable $e): ?string
+    {
+        if ($e instanceof ValidationException) {
+            return collect($e->errors())->flatten()->first();
+        }
+
+        return $e->getMessage();
     }
 
 /* ================= BULK ACTIONS ================= */
@@ -575,6 +613,9 @@ private function runBulkTransition(Request $request, string $action): JsonRespon
 
             $succeeded[] = $row;
         } catch (RuntimeException|ValidationException $e) {
+            if ($action === 'approve' && $this->isLedgerSyncFailure($e)) {
+                $this->notifyLedgerSyncFailed($invoice, $this->ledgerSyncFailureMessage($e));
+            }
             $failed[] = [
                 'id' => $invoice->id,
                 'invoiceNo' => $invoice->invoiceNo,
