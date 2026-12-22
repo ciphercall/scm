@@ -19,7 +19,7 @@ const salesRemote = "https://sales.ciphercall.dev";
 
 const MUTATION_LIKE_GET_PATH_SEGMENTS =
   /(^|\/)(clear|sync|export|download|print)(\/|$)/i;
-function resolveApiBaseUrl() {
+export function resolveApiBaseUrl() {
   const configured = import.meta.env.VITE_API_BASE_URL;
   if (
     configured !== undefined &&
