@@ -152,9 +152,7 @@ use App\Http\Controllers\Api\{
     PublicWastageDealerTransactionController,
     ProcurementAuditReportController,
     PublicVehicleIssueController,
-    SupplierInvoiceReportController,
-    ScrapSaleReportController,
-    PublicSupplierInvoiceController
+    SupplierInvoiceReportController
 };
 use App\Http\Controllers\Api\Dashboard\{
     QuarantineDashboardReportController,
@@ -176,12 +174,11 @@ PublicLedgerController
 };
 
 use App\Http\Controllers\Api\ScrapBuyerController;
-use App\Http\Controllers\Api\Integration\SupplierInvoicePaymentController;
 
 
 /*
 |--------------------------------------------------------------------------
-| API Routes - PPHL Supply Chain
+| API Routes - Supply Chain
 |--------------------------------------------------------------------------
 |
 | Here is where you can register API routes for your application. These
@@ -189,6 +186,14 @@ use App\Http\Controllers\Api\Integration\SupplierInvoicePaymentController;
 | be assigned to the "api" middleware group.
 |
 */
+
+// Fleet / container health probe. Unauthenticated, dependency-free:
+//   GET /api/health -> 200 {"ok":true}
+// The Laravel api routes are mounted under the /api prefix (bootstrap/app.php),
+// so this is reachable as exactly /api/health through the nginx gateway.
+Route::get('/health', function () {
+    return response()->json(['ok' => true]);
+});
 
 // Public routes
 Route::group(['prefix' => 'v2'], function () {
@@ -236,15 +241,6 @@ Route::group(['prefix' => 'v2'], function () {
 
     Route::match(['get', 'options'], '/public/vehicle-issues', [PublicVehicleIssueController::class, 'index']);
     Route::match(['get', 'options'], '/public/vehicle-issues/details', [PublicVehicleIssueController::class, 'details']);
-
-    // approved non paid invoice 
-
-    Route::match(['get', 'options'], '/public/supplier-invoices', [PublicSupplierInvoiceController::class, 'index']);
-
-
-    Route::match(['POST', 'OPTIONS'], 'integration/supplier-invoices/{invoiceId}/payments', [SupplierInvoicePaymentController::class, 'store'])
-    ->whereNumber('invoiceId');
-
 
     // Cross-project Integration APIs (no JWT) — see routes/integration.php
     require __DIR__.'/integration.php';
@@ -603,15 +599,6 @@ Route::group(['prefix' => 'v2', 'middleware' => 'jwt.verify'], function () {
         // inventory-audit-reports
 
         Route::get('inventory-audit-reports/{tab}', InventoryAuditReportController::class);
-
-
-
-        // scrap sale report
-
-        Route::prefix('scrap-sale-reports')->group(function () {
-            Route::get('options/{field}', [ScrapSaleReportController::class, 'options']);
-            Route::get('{tab}', [ScrapSaleReportController::class, 'index']);
-        });
 
          // Stock issue  - return  reports
 
@@ -2233,6 +2220,7 @@ Route::get('vendor-contract-items/product/{product}', [VendorContractItemControl
     Route::get('/dashboards/inventory-stock-dashboard', [InventoryStockDashboardReportController::class, 'index']);
     Route::get('/dashboards/overall-supply-chain-dashboard', [OverallSupplyChainDashboardReportController::class, 'index']);
     Route::get('/dashboards/production-dashboard', [ProductionDashboardReportController::class, 'index']);
+
 
     // =====================================================
     // PCNS NOTIFICATIONS -> /api/v2/pcns/*
