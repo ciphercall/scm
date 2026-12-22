@@ -35,6 +35,7 @@
     "smoke:pr-create-layout": "node ./tests/smoke/pr-create-layout.mjs",
     "test:pr-planner-utils": "node ./tests/unit/purchaseRequisitionPlannerUtils.test.mjs",
     "test:error-envelope": "node ./tests/unit/errorEnvelope.test.mjs",
+    "test:pcns": "node ./tests/unit/pcns.test.mjs",
     "smoke:scm-regression": "node ./tests/smoke/scm-regression-fixes.mjs",
     "smoke:dashboard-hub": "node ./tests/smoke/dashboard-hub-flow.mjs",
     "smoke:stock-suite": "powershell -ExecutionPolicy Bypass -File ./tests/smoke/run-stock-suite.ps1"

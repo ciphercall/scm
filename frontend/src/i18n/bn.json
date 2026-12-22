@@ -1,5 +1,14 @@
 {
   "welcome": "স্বাগতম",
   "language": "ভাষা",
-  "hello_user": "হ্যালো, {{name}}!"
+  "hello_user": "হ্যালো, {{name}}!",
+  "mainHeader": {
+    "Notifications": "নোটিফিকেশন",
+    "Mark all read": "সব পঠিত করুন",
+    "Mark as read": "পঠিত করুন",
+    "No notifications available": "কোনো নোটিফিকেশন নেই",
+    "View all": "সব দেখুন",
+    "Notification rules": "নোটিফিকেশন রুলস",
+    "Inbox": "ইনবক্স"
+  }
 }

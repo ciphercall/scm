@@ -1,5 +1,14 @@
 {
   "welcome": "Welcome",
   "language": "Language",
-  "hello_user": "Hello, {{name}}!"
+  "hello_user": "Hello, {{name}}!",
+  "mainHeader": {
+    "Notifications": "Notifications",
+    "Mark all read": "Mark all read",
+    "Mark as read": "Mark as read",
+    "No notifications available": "No notifications available",
+    "View all": "View all",
+    "Notification rules": "Notification rules",
+    "Inbox": "Inbox"
+  }
 }

@@ -30,6 +30,7 @@ const EmployeesIndex = lazy(() => import("./pages/employees/EmployeesIndex"));
 
 import Layout from "./layout/Layout";
 import AuthLayout from "./layout/AuthLayout";
+import { NotificationProvider } from "@/hooks/useFrontendNotifications";
 
 // components pages
 const Button = lazy(() => import("./pages/components/button"));
@@ -97,6 +98,7 @@ const Settings = lazy(() => import("./pages/utility/settings"));
 const Profile = lazy(() => import("./pages/utility/profile"));
 const IconPage = lazy(() => import("./pages/icons"));
 const NotificationPage = lazy(() => import("./pages/utility/notifications"));
+const PcnsRulesPage = lazy(() => import("./pcns/RulesPage"));
 const ChangelogPage = lazy(() => import("./pages/changelog"));
 
 // widget pages
@@ -933,7 +935,9 @@ function App() {
               element={
                 <Suspense fallback={<Loading />}>
                   <RequireAuth>
-                    <Layout />
+                    <NotificationProvider>
+                      <Layout />
+                    </NotificationProvider>
                   </RequireAuth>
                 </Suspense>
               }
@@ -1032,6 +1036,7 @@ function App() {
               <Route path="statistic" element={<StatisticWidget />} />
               <Route path="icons" element={<IconPage />} />
               <Route path="notifications" element={<NotificationPage />} />
+              <Route path="notifications/rules" element={<PcnsRulesPage />} />
               <Route path="changelog" element={<ChangelogPage />} />
               <Route path="products" element={<EcommercePage />} />
               <Route path="products/:id" element={<ProductDetails />} />
