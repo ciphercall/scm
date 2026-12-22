@@ -47,7 +47,9 @@ COPY frontend/ ./
 # and nginx forwards that to php-fpm (frontend/src/services/ServiceBase.js
 # resolveApiBaseUrl() returns "" in a production build).
 ARG VITE_API_BASE_URL=
+ARG VITE_PCNS_ENABLED=true
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL} \
+    VITE_PCNS_ENABLED=${VITE_PCNS_ENABLED} \
     NODE_OPTIONS=--max-old-space-size=4096
 
 RUN npm run build \

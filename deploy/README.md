@@ -159,3 +159,12 @@ docker build -f deploy/Dockerfile --target web -t scm/web:latest .
   the worker runs with `--timeout=900`. With a single worker this is harmless,
   but a job that runs longer than 90s would be re-delivered if a second worker
   were added. Left unchanged (business configuration).
+
+## PCNS notifications (fleet)
+
+This app runs against its own isolated PCNS hub, fleet entry `pcns-scm` (`https://pcns-scm.ciphercall.dev`, upstream 8117/8118-style port range 8115-8118). The app's fleet entry sets `PCNS_ENABLED=true`, `PCNS_SANDBOX=false`, `PCNS_APP_CODE=scm_demo`, `PCNS_URL`, `PCNS_KEY_ID`, `PCNS_REVERB_URL`, `PCNS_REVERB_KEY`, `PCNS_FRONTEND_ORIGIN` and shares `PCNS_SECRET` with the hub entry via the gatekeeper `env.secretRefs` mechanism (`/opt/fleet/secrets/pcns_scm_secret`).
+
+- `VITE_PCNS_ENABLED` is a build-time flag (defaults to `true` in `deploy/Dockerfile` and the web build args) so the SPA uses the live inbox; set `false` to keep the demo inbox.
+- After the first deploy/warm, run the one-off bootstrap inside the api container: `php artisan pcns:bootstrap` (syncs routes/event-types + user/company catalog). Add `--demo` on the demo to enable demo rules and seed a sample notification.
+- The scheduler container runs `pcns:dispatch`, `pcns:reminders`, `pcns:scan` and `pcns:sync-catalog`.
+- Hub contract and operations: https://github.com/ciphercall/pcns (`docs/INTEGRATION_GUIDE.md`, `docs/OPERATIONS.md`). Project runbook lives in the office repo's `docs/PCNS_*.md`.
