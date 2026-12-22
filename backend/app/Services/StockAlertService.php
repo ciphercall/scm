@@ -143,7 +143,36 @@ class StockAlertService
             ];
         }
 
-        return $this->persistGeneratedAlerts($alerts);
+        $count = $this->persistGeneratedAlerts($alerts);
+        $this->notifyLowStock($alerts);
+
+        return $count;
+    }
+
+    /**
+     * PCNS: one notification per product per day for low stock alerts.
+     * The event deep-links to the product page (stock alerts have no detail
+     * route), and the daily dedupe window keeps the daily job from re-spamming.
+     */
+    private function notifyLowStock(array $alerts): void
+    {
+        if ($alerts === []) {
+            return;
+        }
+        $eventKey = \App\Pcns\Events::key('inventory.low_stock');
+        if (! \App\Pcns\Outbox::enabled($eventKey)) {
+            return;
+        }
+        $suffix = 'low_stock:'.now()->toDateString();
+        foreach ($alerts as $alert) {
+            $record = \App\Pcns\Events::product($alert['productId'] ?? null);
+            if (! $record) {
+                continue;
+            }
+            DB::transaction(function () use ($eventKey, $record, $suffix) {
+                \App\Pcns\Outbox::emit($eventKey, $record, ['dedupe_suffix' => $suffix]);
+            });
+        }
     }
 
     /**

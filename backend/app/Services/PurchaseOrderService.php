@@ -725,8 +725,20 @@ class PurchaseOrderService
 
     public function approve(PurchaseOrder $po, int $userId, ?string $comments = null): PurchaseOrder
     {
-        $po->update(['status' => 'approved', 'approvedBy' => $userId, 'approvedAt' => now()]);
-        return $po;
+        return DB::transaction(function () use ($po, $userId) {
+            $po->update(['status' => 'approved', 'approvedBy' => $userId, 'approvedAt' => now()]);
+
+            // PCNS: the outbox row commits with the approval.
+            $eventKey = \App\Pcns\Events::key('purchase_order.approved');
+            if (\App\Pcns\Outbox::enabled($eventKey)) {
+                $record = \App\Pcns\Events::purchaseOrder($po->id);
+                if ($record) {
+                    \App\Pcns\Outbox::emit($eventKey, $record);
+                }
+            }
+
+            return $po;
+        });
     }
 
     public function reject(PurchaseOrder $po, int $userId, string $reason): PurchaseOrder
@@ -800,7 +812,7 @@ class PurchaseOrderService
 
     private function buildPoApprovedSmsText(PurchaseOrder $po): string
     {
-        $company  = $po->company?->nameEn ?: 'SCM';
+        $company  = $po->company?->nameEn ?: 'PPHL';
         $total    = number_format((float) $po->grandTotal, 2);
         $currency = $po->currency ?: 'BDT';
 

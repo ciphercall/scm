@@ -807,13 +807,25 @@ unset($row); // break reference after foreach &$row
             );
         }
 
-        $invoice->update([
-            'status' => 'approved',
-            'approvedBy' => $userId,
-            'approvedAt' => now(),
-        ]);
+        return DB::transaction(function () use ($invoice, $userId) {
+            $invoice->update([
+                'status' => 'approved',
+                'approvedBy' => $userId,
+                'approvedAt' => now(),
+            ]);
 
-        return $invoice->fresh(['items.product', 'vendor', 'purchaseOrder', 'grn', 'payableSchedule']);
+            // PCNS: the outbox row commits with the approval (and rolls back
+            // with it when the Sales ledger posting in the same transaction fails).
+            $eventKey = \App\Pcns\Events::key('supplier_invoice.approved');
+            if (\App\Pcns\Outbox::enabled($eventKey)) {
+                $record = \App\Pcns\Events::supplierInvoice($invoice->id);
+                if ($record) {
+                    \App\Pcns\Outbox::emit($eventKey, $record);
+                }
+            }
+
+            return $invoice->fresh(['items.product', 'vendor', 'purchaseOrder', 'grn', 'payableSchedule']);
+        });
     }
 
     /**

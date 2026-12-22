@@ -1506,15 +1506,26 @@ protected function resolveProductUnit(?Product $product): ?int
             throw new \RuntimeException('Purchase requisition cannot be submitted');
         }
 
-        $pr->update([
-            'status'      => 'submitted',
-            'submittedBy' => Auth::id(),
-            'submittedAt' => now(),
-        ]);
+        return DB::transaction(function () use ($pr, $comments) {
+            $pr->update([
+                'status'      => 'submitted',
+                'submittedBy' => Auth::id(),
+                'submittedAt' => now(),
+            ]);
 
-        $this->createApprovalSteps($pr, $comments);
+            $this->createApprovalSteps($pr, $comments);
 
-        return $pr->fresh(['approvals.assignedTo', 'approvals.actedBy']);
+            // PCNS: the outbox row commits with the status change.
+            $eventKey = \App\Pcns\Events::key('purchase_requisition.submitted');
+            if (\App\Pcns\Outbox::enabled($eventKey)) {
+                $record = \App\Pcns\Events::purchaseRequisition($pr->id);
+                if ($record) {
+                    \App\Pcns\Outbox::emit($eventKey, $record);
+                }
+            }
+
+            return $pr->fresh(['approvals.assignedTo', 'approvals.actedBy']);
+        });
     }
 
     public function approve(PurchaseRequisition $pr, int $userId, ?string $comments): PurchaseRequisition
