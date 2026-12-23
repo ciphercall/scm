@@ -4,16 +4,20 @@ namespace App\Pcns;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
+use Throwable;
 
 /**
- * Transactional outbox.
+ * Transactional embedded notifications.
  *
  * `emit()` MUST be called inside the business database transaction: the
  * notification intent commits (or rolls back) with the business change.
- * `dispatchOne()` leases a row, POSTs it to the hub, and retries with
- * exponential backoff; 400/409/413/422 or 10 attempts quarantine the row.
+ * Each rule match inserts one `pcns_events` audit row and, unless sandbox
+ * mode is on, one `pcns_notifications` (inbox) row per resolved recipient in
+ * this project's own database. When Reverb realtime is configured, an
+ * `inbox.changed` signal is sent to each recipient after the transaction
+ * commits.
  */
 final class Outbox
 {
@@ -37,7 +41,7 @@ final class Outbox
         if (! $def) {
             return;
         }
-        if (! Schema::hasTable('pcns_outbox')) {
+        if (! Schema::hasTable('pcns_notifications') || ! Schema::hasTable('pcns_events')) {
             logger()->warning('PCNS migration is pending. Run php artisan migrate before enabling the integration.');
 
             return;
@@ -109,35 +113,58 @@ final class Outbox
                 $eventType = $def['escalate_event'];
                 $notification['priority'] = 'critical';
             }
-            foreach ($targets->chunk(500) as $chunk) {
-                $uuid = (string) Str::uuid();
-                $body = [
-                    'event_id' => $uuid,
-                    'application' => (string) config('pcns.app'),
-                    'event_type' => $eventType,
-                    'schema_version' => $def['schema_version'],
-                    'occurred_at' => now()->utc()->format('Y-m-d\TH:i:s\Z'),
-                    'company_ref' => $companyRef,
-                    'record' => ['id' => (string) $recordId, 'type' => $def['record_type']],
-                    'notification' => $notification,
-                    'recipients' => $chunk->values()
-                        ->map(fn ($uid) => ['user_id' => (string) $uid])
-                        ->all(),
-                    'link' => ['route_key' => $def['route_key'], 'record_id' => (string) $recordId],
-                ];
-                if (auth()->id()) {
-                    $body['actor_ref'] = (string) auth()->id();
+            $eventDef = Events::get($eventType) ?? $def;
+            $sandbox = (bool) config('pcns.sandbox');
+            $actor = auth()->id() ? (string) auth()->id() : null;
+            $now = now();
+            DB::table('pcns_events')->insert([
+                'event_key' => $eventType,
+                'schema_version' => (int) $eventDef['schema_version'],
+                'record_type' => (string) $eventDef['record_type'],
+                'record_id' => (string) $recordId,
+                'company_ref' => $companyRef,
+                'actor_ref' => $actor,
+                'recipient_count' => $targets->count(),
+                'status' => $sandbox ? 'sandbox' : 'delivered',
+                'occurred_at' => $now,
+                'created_at' => $now,
+            ]);
+            if (! $sandbox) {
+                $title = json_encode($notification['title'] ?? [], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                $body = json_encode($notification['body'] ?? [], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                $rows = [];
+                foreach ($targets as $uid) {
+                    $rows[] = [
+                        'user_id' => (int) $uid,
+                        'event_key' => $eventType,
+                        'schema_version' => (int) $eventDef['schema_version'],
+                        'record_type' => (string) $eventDef['record_type'],
+                        'record_id' => (string) $recordId,
+                        'company_ref' => $companyRef,
+                        'title' => $title,
+                        'body' => $body,
+                        'priority' => $notification['priority'],
+                        'mandatory' => (bool) ($eventDef['mandatory'] ?? false),
+                        'actor_ref' => $actor,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
                 }
-                DB::table('pcns_outbox')->insert([
-                    'event_uuid' => $uuid,
-                    'event_key' => $eventType,
-                    'payload' => json_encode($body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-                    'status' => config('pcns.sandbox') ? 'sandbox' : 'pending',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                foreach (array_chunk($rows, 500) as $chunk) {
+                    DB::table('pcns_notifications')->insert($chunk);
+                }
             }
             $sent = array_merge($sent, $targets->all());
+        }
+        if ($sent && Realtime::enabled()) {
+            $recipients = $sent;
+            DB::afterCommit(function () use ($recipients) {
+                try {
+                    Realtime::notify($recipients);
+                } catch (Throwable $e) {
+                    Log::warning('PCNS realtime notify failed', ['error' => class_basename($e)]);
+                }
+            });
         }
     }
 
@@ -153,88 +180,5 @@ final class Outbox
         }
 
         return $message;
-    }
-
-    public static function dispatchOne(bool $force = false, ?string $eventUuid = null): bool
-    {
-        if (
-            ! config('pcns.enabled')
-            || config('pcns.sandbox')
-            || cache('pcns-paused')
-            || ! Schema::hasTable('pcns_outbox')
-        ) {
-            return false;
-        }
-        $row = DB::transaction(function () use ($force, $eventUuid) {
-            $q = DB::table('pcns_outbox')->where(function ($q) use ($force) {
-                $q->where(fn ($q) => $q->where('status', 'pending')
-                    ->when(! $force, fn ($q) => $q->where(fn ($q) => $q
-                        ->whereNull('next_attempt_at')
-                        ->orWhere('next_attempt_at', '<=', now()))))
-                    ->orWhere(fn ($q) => $q->where('status', 'leased')
-                        ->where('locked_until', '<=', now()));
-            });
-            if ($eventUuid !== null) {
-                $q->where('event_uuid', $eventUuid);
-            }
-            $q->orderBy('id');
-            if (in_array(DB::getDriverName(), ['pgsql', 'mysql'], true)) {
-                $q->lock('FOR UPDATE SKIP LOCKED');
-            } elseif (DB::getDriverName() !== 'sqlite') {
-                $q->lockForUpdate();
-            }
-            $row = $q->first();
-            if (! $row) {
-                return null;
-            }
-            $row->lease = (string) Str::uuid();
-            DB::table('pcns_outbox')->where('id', $row->id)->update([
-                'status' => 'leased',
-                'attempts' => ++$row->attempts,
-                'locked_until' => now()->addMinute(),
-                'lease' => $row->lease,
-            ]);
-
-            return $row;
-        });
-        if (! $row) {
-            return false;
-        }
-        $code = 0;
-        $delay = 0;
-        $ok = false;
-        try {
-            $res = Client::signed('POST', 'events', $row->payload, $row->event_uuid);
-            $code = $res->status();
-            $delay = (int) $res->header('Retry-After');
-            $ok = in_array($code, [200, 202])
-                && $res->json('success') === true
-                && $res->json('data.event_id') === $row->event_uuid;
-        } catch (\Throwable) {
-            $code = 0;
-        }
-        if (in_array($code, [401, 403])) {
-            cache()->forever('pcns-paused', true);
-            logger()->warning('PCNS credentials rejected. Dispatch paused.');
-        }
-        $dead = in_array($code, [400, 409, 413, 422]) || $row->attempts >= 10;
-        $wait = max(
-            min(86400, $delay),
-            [30, 120, 300, 900, 3600][min(4, $row->attempts - 1)] + random_int(0, 10),
-        );
-        DB::table('pcns_outbox')
-            ->where('id', $row->id)
-            ->where('lease', $row->lease)
-            ->update([
-                'status' => $ok ? 'sent' : ($dead ? 'quarantined' : 'pending'),
-                'lease' => null,
-                'locked_until' => null,
-                'sent_at' => $ok ? now() : null,
-                'last_error' => $ok ? null : ($code ? "HTTP $code" : 'unavailable'),
-                'next_attempt_at' => $ok || $dead ? null : now()->addSeconds($wait),
-                'updated_at' => now(),
-            ]);
-
-        return true;
     }
 }
