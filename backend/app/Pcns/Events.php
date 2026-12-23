@@ -9,9 +9,8 @@ use Illuminate\Support\Facades\DB;
  * The PCNS event catalog for SCM.
  *
  * Every event_key and route_key is prefixed with the configured app code
- * (scm for the office app, scm_demo for the generalized copy) because each
- * instance talks to its own isolated hub. Permissions are NOT prefixed: they
- * live in the local RBAC tables.
+ * (scm for the office app, scm_demo for the generalized copy). Permissions are
+ * NOT prefixed: they live in the local RBAC tables.
  */
 final class Events
 {
@@ -38,7 +37,7 @@ final class Events
         return (string) (config('pcns.app') ?: 'scm_demo');
     }
 
-    /** Full hub-facing key: `{app}.{suffix}`. */
+    /** Full app-prefixed key: `{app}.{suffix}`. */
     public static function key(string $suffix): string
     {
         return self::app().'.'.$suffix;

@@ -5,20 +5,21 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Pcns\Events;
 use App\Pcns\Outbox;
-use Illuminate\Support\Carbon;
+use App\Pcns\Realtime;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * PCNS project-side integration tests.
+ * PCNS embedded integration tests.
  *
  * Runs on an in-memory SQLite database with only the tables the integration
- * touches (the suite's default Postgres testing database is not required),
- * with the hub HTTP client faked.
+ * touches (the suite's default Postgres testing database is not required).
+ * Notifications materialise directly into pcns_notifications / pcns_events,
+ * so every assertion is against the local database — no HTTP is faked.
  */
 class PcnsTest extends TestCase
 {
@@ -42,6 +43,7 @@ class PcnsTest extends TestCase
         '2026_02_10_162507_create_supplier_invoices_table',
         '2026_02_13_113844_create_stocks_table',
         '2026_12_21_120000_create_pcns_tables',
+        '2026_12_28_000001_create_pcns_embedded_tables',
     ];
 
     protected function setUp(): void
@@ -56,10 +58,12 @@ class PcnsTest extends TestCase
             'pcns.enabled' => true,
             'pcns.sandbox' => false,
             'pcns.app' => 'scm_demo',
-            'pcns.key' => (string) Str::uuid(),
-            'pcns.secret' => bin2hex(random_bytes(32)),
-            'pcns.url' => 'http://127.0.0.1:8011',
             'pcns.origin' => 'http://127.0.0.1:5173',
+            'pcns.reverb_url' => null,
+            'pcns.reverb_internal_url' => 'http://127.0.0.1:8080',
+            'reverb.apps.apps.0.key' => null,
+            'reverb.apps.apps.0.secret' => null,
+            'reverb.apps.apps.0.app_id' => null,
         ]);
         DB::purge('sqlite');
 
@@ -170,32 +174,212 @@ class PcnsTest extends TestCase
 
         DB::beginTransaction();
         Outbox::emit($eventKey, $record);
-        $this->assertDatabaseCount('pcns_outbox', 1);
+        $this->assertDatabaseCount('pcns_notifications', 1);
+        $this->assertDatabaseHas('pcns_notifications', [
+            'user_id' => 1,
+            'event_key' => $eventKey,
+            'record_type' => 'purchase_requisition',
+            'record_id' => '1',
+            'company_ref' => '1',
+            'priority' => 'high',
+        ]);
+        $this->assertDatabaseHas('pcns_events', [
+            'event_key' => $eventKey,
+            'record_type' => 'purchase_requisition',
+            'record_id' => '1',
+            'company_ref' => '1',
+            'recipient_count' => 1,
+            'status' => 'delivered',
+        ]);
         DB::rollBack();
-        $this->assertDatabaseCount('pcns_outbox', 0);
+        $this->assertDatabaseCount('pcns_notifications', 0);
+        $this->assertDatabaseCount('pcns_events', 0);
 
         DB::transaction(function () use ($eventKey, $record) {
             Outbox::emit($eventKey, $record);
             Outbox::emit($eventKey, $record);
         });
-        $this->assertDatabaseCount('pcns_outbox', 1);
+        $this->assertDatabaseCount('pcns_notifications', 1);
+        $this->assertDatabaseCount('pcns_events', 1);
 
         $this->travel(20)->minutes();
         $this->artisan('pcns:reminders')->assertSuccessful();
-        $this->assertDatabaseCount('pcns_outbox', 2);
+        $this->assertDatabaseCount('pcns_notifications', 2);
+        $this->assertDatabaseHas('pcns_notifications', [
+            'user_id' => 1,
+            'event_key' => $eventKey,
+            'record_id' => '1',
+        ]);
 
         // Once the requisition leaves the pending states no reminder fires again.
         DB::table('purchase_requisitions')->update(['status' => 'approved']);
         $this->travel(20)->minutes();
         $this->artisan('pcns:reminders')->assertSuccessful();
-        $this->assertDatabaseCount('pcns_outbox', 2);
+        $this->assertDatabaseCount('pcns_notifications', 2);
         Http::assertNothingSent();
+    }
+
+    public function test_sandbox_and_disabled_modes(): void
+    {
+        $eventKey = $this->eventKey('purchase_order.approved');
+        $this->enableRule($eventKey);
+
+        config(['pcns.sandbox' => true]);
+        DB::transaction(fn () => Outbox::emit($eventKey, Events::purchaseOrder(1)));
+        $this->assertDatabaseCount('pcns_notifications', 0);
+        $this->assertDatabaseHas('pcns_events', [
+            'event_key' => $eventKey,
+            'status' => 'sandbox',
+            'recipient_count' => 1,
+        ]);
+
+        config(['pcns.sandbox' => false, 'pcns.enabled' => false]);
+        DB::transaction(fn () => Outbox::emit($eventKey, Events::purchaseOrder(1), ['dedupe_suffix' => 'again']));
+        $this->assertDatabaseCount('pcns_notifications', 0);
+        $this->assertDatabaseCount('pcns_events', 1);
+    }
+
+    public function test_inbox_list_filters_read_state_and_read_all(): void
+    {
+        $eventKey = $this->eventKey('purchase_requisition.submitted');
+        $this->enableRule($eventKey);
+        DB::transaction(fn () => Outbox::emit($eventKey, Events::purchaseRequisition(1)));
+        $row = DB::table('pcns_notifications')->first();
+        $this->assertNotNull($row);
+
+        $res = $this->getJson('/api/v2/pcns/inbox')
+            ->assertOk()
+            ->assertJsonPath('data.0.event_key', $eventKey)
+            ->assertJsonPath('data.0.route_key', Events::routeKey(Events::PR_ROUTE))
+            ->assertJsonPath('data.0.record_type', 'purchase_requisition')
+            ->assertJsonPath('data.0.record_id', '1')
+            ->assertJsonPath('data.0.company_ref', '1')
+            ->assertJsonPath('data.0.priority', 'high')
+            ->assertJsonPath('data.0.unread', true)
+            ->assertJsonPath('data.0.title.en', 'Requisition awaiting approval')
+            ->assertJsonPath('data.0.body.en', 'Purchase requisition #PR-0001 was submitted for approval.');
+        $title = $res->json('data.0.title');
+        $body = $res->json('data.0.body');
+        $this->assertIsArray($title);
+        $this->assertArrayHasKey('bn', $title);
+        $this->assertArrayHasKey('en', $title);
+        $this->assertIsArray($body);
+        $this->assertArrayHasKey('bn', $body);
+        $this->assertArrayHasKey('en', $body);
+
+        $this->getJson('/api/v2/pcns/inbox/unread-count')->assertOk()->assertJsonPath('data.unread', 1);
+        $this->getJson('/api/v2/pcns/inbox?priority=high')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/v2/pcns/inbox?priority=low')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v2/pcns/inbox?company=1')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/v2/pcns/inbox?unread=1')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/v2/pcns/inbox?user_id=2')->assertStatus(422);
+
+        $this->patchJson('/api/v2/pcns/inbox/'.$row->id.'/read')
+            ->assertOk()
+            ->assertJsonPath('success', true);
+        $this->getJson('/api/v2/pcns/inbox/unread-count')->assertOk()->assertJsonPath('data.unread', 0);
+        // Reading an already-read notification is idempotent.
+        $this->patchJson('/api/v2/pcns/inbox/'.$row->id.'/read')
+            ->assertOk()
+            ->assertJsonPath('success', true);
+        $this->patchJson('/api/v2/pcns/inbox/99999/read')->assertNotFound();
+
+        DB::transaction(fn () => Outbox::emit(
+            $eventKey,
+            Events::purchaseRequisition(1),
+            ['dedupe_suffix' => 'second'],
+        ));
+        $this->assertDatabaseCount('pcns_notifications', 2);
+        $latest = DB::table('pcns_notifications')->orderByDesc('id')->first();
+        $this->postJson('/api/v2/pcns/inbox/read-all')
+            ->assertOk()
+            ->assertJsonPath('data.updated', 1)
+            ->assertJsonPath('data.through_id', (int) $latest->id);
+        $this->getJson('/api/v2/pcns/inbox/unread-count')->assertOk()->assertJsonPath('data.unread', 0);
+        Http::assertNothingSent();
+    }
+
+    public function test_inbox_cursor_pagination(): void
+    {
+        foreach ([3, 2, 1] as $i) {
+            DB::table('pcns_notifications')->insert([
+                'user_id' => 1,
+                'event_key' => $this->eventKey('purchase_requisition.submitted'),
+                'schema_version' => 1,
+                'record_type' => 'purchase_requisition',
+                'record_id' => (string) (10 + $i),
+                'company_ref' => '1',
+                'title' => json_encode(['en' => 'Row '.$i, 'bn' => 'Row '.$i]),
+                'body' => json_encode(['en' => 'Body '.$i, 'bn' => 'Body '.$i]),
+                'priority' => 'normal',
+                'mandatory' => false,
+                'actor_ref' => null,
+                'created_at' => now()->subMinutes($i),
+                'updated_at' => now()->subMinutes($i),
+            ]);
+        }
+
+        $first = $this->getJson('/api/v2/pcns/inbox?limit=2')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+        $this->assertSame('11', $first->json('data.0.record_id'));
+        $this->assertSame('12', $first->json('data.1.record_id'));
+        $cursor = $first->json('next_cursor');
+        $this->assertNotNull($cursor);
+
+        $second = $this->getJson('/api/v2/pcns/inbox?limit=2&cursor='.urlencode($cursor))
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+        $this->assertSame('13', $second->json('data.0.record_id'));
+        $this->assertNull($second->json('next_cursor'));
+        Http::assertNothingSent();
+    }
+
+    public function test_inbox_isolation_between_users(): void
+    {
+        $eventKey = $this->eventKey('purchase_requisition.submitted');
+        $this->enableRule($eventKey);
+        DB::transaction(fn () => Outbox::emit($eventKey, Events::purchaseRequisition(1)));
+        $row = DB::table('pcns_notifications')->first();
+        $this->assertDatabaseHas('pcns_notifications', ['user_id' => 1]);
+
+        $this->actingAs(User::find(2));
+        $this->getJson('/api/v2/pcns/inbox')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v2/pcns/inbox/unread-count')->assertOk()->assertJsonPath('data.unread', 0);
+        $this->patchJson('/api/v2/pcns/inbox/'.$row->id.'/read')->assertNotFound();
+        $this->assertNull(DB::table('pcns_notifications')->where('id', $row->id)->value('read_at'));
+        Http::assertNothingSent();
+    }
+
+    public function test_resolve_link_checks_route_record_and_access(): void
+    {
+        $routeKey = Events::routeKey(Events::PR_ROUTE);
+        $pattern = Events::routes()[$routeKey]['url_pattern'];
+        $expected = str_replace('{id}', '1', $pattern);
+        $this->assertSame('/purchase-requisition-details/1', $expected);
+
+        $this->getJson('/api/v2/pcns/inbox/resolve?record_id=1&route_key='.$routeKey)
+            ->assertOk()
+            ->assertExactJson(['path' => $expected]);
+        $this->getJson('/api/v2/pcns/inbox/resolve?record_id=1&route_key='.$this->eventKey('unknown.route'))
+            ->assertStatus(422);
+        $this->getJson('/api/v2/pcns/inbox/resolve?record_id=abc&route_key='.$routeKey)
+            ->assertStatus(422);
+        $this->getJson('/api/v2/pcns/inbox/resolve?record_id=999&route_key='.$routeKey)
+            ->assertForbidden();
+        $this->actingAs(User::find(2))
+            ->getJson('/api/v2/pcns/inbox/resolve?record_id=1&route_key='.$routeKey)
+            ->assertForbidden();
     }
 
     public function test_rule_preview_version_and_permissions(): void
     {
         $path = '/api/v2/pcns/rules';
-        $this->getJson($path)->assertOk()->assertJsonPath('paused', false);
+        $this->getJson($path)
+            ->assertOk()
+            ->assertJsonPath('paused', false)
+            ->assertJsonPath('outbox', [])
+            ->assertJsonCount(9, 'rules');
         $this->postJson($path.'/1/preview', ['record_id' => 1])
             ->assertOk()
             ->assertJsonPath('recipients.0.id', 1)
@@ -214,69 +398,86 @@ class PcnsTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_retry_preserves_bytes(): void
+    public function test_context_and_socket_disabled_without_reverb(): void
     {
-        $eventKey = $this->eventKey('purchase_order.approved');
-        $this->enableRule($eventKey);
-        DB::transaction(fn () => Outbox::emit($eventKey, Events::purchaseOrder(1)));
-
-        $row = DB::table('pcns_outbox')->first();
-        Http::fakeSequence()->push([], 503)->push(['success' => true, 'data' => ['event_id' => $row->event_uuid]], 200);
-        Outbox::dispatchOne();
-        $this->assertDatabaseHas('pcns_outbox', ['status' => 'pending', 'attempts' => 1]);
-
-        $this->travel(2)->minutes();
-        Outbox::dispatchOne();
-        $this->assertDatabaseHas('pcns_outbox', ['status' => 'sent', 'attempts' => 2]);
-
-        foreach (Http::recorded() as [$request]) {
-            $this->assertSame($row->payload, $request->body());
-            $expected = 'sha256='.hash_hmac(
-                'sha256',
-                $request->header('X-PCNS-Timestamp')[0].'.'.$row->payload,
-                config('pcns.secret'),
-            );
-            $this->assertSame($expected, $request->header('X-PCNS-Signature')[0]);
-            $this->assertSame($row->event_uuid, $request->header('Idempotency-Key')[0]);
-        }
+        $this->getJson('/api/v2/pcns/context')
+            ->assertOk()
+            ->assertJsonPath('socket', false)
+            ->assertJsonPath('enabled', true)
+            ->assertJsonPath('manage', true)
+            ->assertJsonPath('sandbox', false)
+            ->assertJsonCount(9, 'events');
+        $this->getJson('/api/v2/pcns/socket-token')
+            ->assertOk()
+            ->assertJsonPath('user_id', 1)
+            ->assertJsonPath('socket', false)
+            ->assertJsonPath('token', null)
+            ->assertJsonPath('key_id', null)
+            ->assertJsonPath('url', null)
+            ->assertJsonPath('key', null)
+            ->assertJsonPath('channel', 'private-user.1');
+        $this->postJson('/api/v2/pcns/socket-authorize', ['socket_id' => '123.456', 'token' => 'x'])
+            ->assertForbidden();
+        Http::assertNothingSent();
     }
 
-    public function test_inbox_proxy_uses_authenticated_identity(): void
+    public function test_reverb_socket_token_and_authorize(): void
     {
-        Http::fake(['*' => Http::response(['success' => true])]);
-        $this->patchJson('/api/v2/pcns/inbox/12/read')->assertOk();
-        Http::assertSent(function ($request) {
-            $jwt = substr($request->header('Authorization')[0], 7);
-            $claims = json_decode(base64_decode(strtr(explode('.', $jwt)[0], '-_', '+/')), true);
+        config([
+            'reverb.apps.apps.0.key' => 'test-key',
+            'reverb.apps.apps.0.secret' => 'test-secret',
+            'reverb.apps.apps.0.app_id' => '42',
+            'pcns.reverb_url' => 'ws://127.0.0.1:8080',
+        ]);
 
-            return $claims['sub'] === 1
-                && $claims['company_refs'] === ['1', '2', 'default']
-                && $claims['app'] === 'scm_demo'
-                && str_ends_with($request->url(), '/api/v1/notifications/12/read');
-        });
+        $this->getJson('/api/v2/pcns/context')
+            ->assertOk()
+            ->assertJsonPath('socket', true);
+
+        $res = $this->getJson('/api/v2/pcns/socket-token')
+            ->assertOk()
+            ->assertJsonPath('user_id', 1)
+            ->assertJsonPath('socket', true)
+            ->assertJsonPath('url', 'ws://127.0.0.1:8080')
+            ->assertJsonPath('key', 'test-key')
+            ->assertJsonPath('key_id', null)
+            ->assertJsonPath('channel', 'private-user.1');
+        $token = $res->json('token');
+        $this->assertIsString($token);
+        $this->assertNotSame('', $token);
+
+        $this->postJson('/api/v2/pcns/socket-authorize', ['socket_id' => '123.456', 'token' => $token])
+            ->assertOk()
+            ->assertExactJson([
+                'auth' => 'test-key:'.hash_hmac('sha256', '123.456:private-user.1', 'test-secret'),
+            ]);
+
+        $this->postJson('/api/v2/pcns/socket-authorize', ['socket_id' => '123.456', 'token' => $token.'tampered'])
+            ->assertForbidden();
+        $this->postJson('/api/v2/pcns/socket-authorize', [
+            'socket_id' => '123.456',
+            'token' => Realtime::token(User::find(2)),
+        ])->assertForbidden();
+        Http::assertNothingSent();
     }
 
-    public function test_event_matrix_emits_and_syncs(): void
+    public function test_event_catalog(): void
     {
         $events = Events::all();
         $this->assertCount(9, $events);
         $this->assertCount(7, Events::routes());
 
-        // Every hub-facing key carries the configured app code; permissions never do.
+        // Every event/route key carries the configured app code; permissions never do.
         foreach ($events as $eventKey => $def) {
             $this->assertStringStartsWith('scm_demo.', $eventKey);
             $this->assertStringStartsWith('scm_demo.', $def['route_key']);
             $this->assertStringNotContainsString('scm_demo.', $def['permission']);
             $this->assertArrayHasKey($def['route_key'], Events::routes());
+            $this->assertDatabaseHas('permissions', ['name' => $def['permission']]);
         }
         foreach (Events::routes() as $routeKey => $route) {
             $this->assertStringStartsWith('scm_demo.', $routeKey);
             $this->assertStringContainsString('{id}', $route['url_pattern']);
-        }
-
-        // Permissions are seeded (without role grants) by the migration.
-        foreach ($events as $def) {
-            $this->assertDatabaseHas('permissions', ['name' => $def['permission']]);
         }
         $this->assertDatabaseHas('permissions', ['name' => 'notification.manage']);
         $this->assertDatabaseCount('role_has_permissions', 0);
@@ -285,82 +486,26 @@ class PcnsTest extends TestCase
         $this->assertSame(count($events), DB::table('pcns_rules')->count());
         $this->assertSame(0, DB::table('pcns_rules')->where('enabled', true)->count());
         $this->assertSame(count($events) * 2, DB::table('pcns_rule_messages')->count());
+    }
 
-        Http::fake([
-            '*/api/v1/applications/scm_demo/schema' => Http::response(['success' => true, 'data' => ['routes' => 7, 'event_types' => 9]]),
-            '*/api/v1/applications/scm_demo/catalog' => Http::response(['success' => true, 'data' => ['users' => 2, 'companies' => []]]),
+    public function test_demo_seed_writes_local_inbox_row(): void
+    {
+        $this->artisan('pcns:demo-seed')->assertSuccessful();
+        $this->assertDatabaseHas('pcns_notifications', [
+            'event_key' => $this->eventKey('purchase_requisition.submitted'),
+            'user_id' => 1,
+            'record_type' => 'purchase_requisition',
+            'record_id' => '1',
+            'company_ref' => '1',
         ]);
-        $this->artisan('pcns:sync-registry')->assertSuccessful();
-        $this->artisan('pcns:sync-catalog')->assertSuccessful();
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/applications/scm_demo/schema')
-            && count($request->data()['routes']) === 7
-            && count($request->data()['event_types']) === 9);
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/applications/scm_demo/catalog')
-            && count($request->data()['users'] ?? []) === 2);
-        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/applications/scm_demo/catalog')
-            && count($request->data()['companies'] ?? []) === 3
-            && in_array(['local_company_id' => 'default', 'name' => 'Default'], $request->data()['companies'], true));
-
-        // The reserved `default` ref is mapped for company-less records.
-        $catalog = collect(\App\Pcns\Access::catalogCompanies())->keyBy('local_company_id');
-        $this->assertSame('Default', $catalog['default']['name']);
-        $this->assertTrue(\App\Pcns\Access::companies($this->admin)->contains('id', 'default'));
-    }
-
-    public function test_direct_hook_emits_with_the_business_transaction(): void
-    {
-        $eventKey = $this->eventKey('purchase_order.approved');
-        $this->enableRule($eventKey);
-
-        $po = \App\Models\PurchaseOrder::find(1);
-        app(\App\Services\PurchaseOrderService::class)->approve($po, 1, 'ok');
-
-        $this->assertDatabaseHas('purchase_orders', ['id' => 1, 'status' => 'approved']);
-        $this->assertDatabaseHas('pcns_outbox', ['event_key' => $eventKey]);
-        $payload = json_decode(DB::table('pcns_outbox')->first()->payload, true);
-        $this->assertSame('purchase_order', $payload['record']['type']);
-        $this->assertSame('1', $payload['record']['id']);
-        $this->assertSame('1', $payload['company_ref']);
-
-        // A hook that runs inside a transaction rolled back leaves no outbox row.
-        DB::table('pcns_outbox')->delete();
-        DB::table('pcns_dedupe')->delete();
-        try {
-            DB::transaction(function () {
-                app(\App\Services\PurchaseOrderService::class)->approve(
-                    \App\Models\PurchaseOrder::find(1),
-                    1,
-                    'rolled back',
-                );
-                throw new \RuntimeException('force rollback');
-            });
-        } catch (\RuntimeException) {
-        }
-        $this->assertDatabaseCount('pcns_outbox', 0);
-    }
-
-    public function test_companyless_record_uses_default_ref_and_admin_scope(): void
-    {
-        $eventKey = $this->eventKey('inventory.low_stock');
-        $this->enableRule($eventKey);
-
-        DB::table('products')->where('id', 1)->update(['companyId' => null]);
-        $record = Events::product(1);
-        $this->assertSame('default', Events::companyRef($record));
-
-        DB::transaction(fn () => Outbox::emit($eventKey, $record));
-        $payload = json_decode(DB::table('pcns_outbox')->first()->payload, true);
-        $this->assertSame('default', $payload['company_ref']);
-        $this->assertSame('7', Events::companyRef((object) ['companyId' => 7]));
-        $this->assertSame('default', Events::companyRef((object) ['id' => 1]));
-
-        // Admins see every active company (without the super-admin `default` ref)
-        // and bypass every permission except notification.manage.
-        DB::table('users')->where('id', 2)->update(['isAdmin' => '1']);
-        $admin = User::find(2);
-        $this->assertSame([1, 2], \App\Pcns\Access::companies($admin)->pluck('id')->all());
-        $this->assertTrue(\App\Pcns\Access::allows($admin, 'purchase_order.approved.notify'));
-        $this->assertFalse(\App\Pcns\Access::allows($admin, 'notification.manage'));
+        $this->assertDatabaseHas('pcns_events', [
+            'event_key' => $this->eventKey('purchase_requisition.submitted'),
+            'record_type' => 'purchase_requisition',
+            'record_id' => '1',
+            'recipient_count' => 1,
+            'status' => 'delivered',
+        ]);
+        Http::assertNothingSent();
     }
 
     public function test_expiry_detector_emits_once_per_batch(): void
@@ -385,35 +530,57 @@ class PcnsTest extends TestCase
         $this->artisan('pcns:scan')->assertSuccessful();
         $this->artisan('pcns:scan')->assertSuccessful();
 
-        $this->assertDatabaseCount('pcns_outbox', 1);
-        $row = DB::table('pcns_outbox')->first();
-        $payload = json_decode($row->payload, true);
-        $this->assertSame($eventKey, $row->event_key);
-        $this->assertSame('scm_demo', $payload['application']);
-        $this->assertSame($eventKey, $payload['event_type']);
-        $this->assertSame(['id' => '1', 'type' => 'product'], $payload['record']);
-        $this->assertSame('scm_demo.product.view', $payload['link']['route_key']);
-        $this->assertSame('1', $payload['link']['record_id']);
+        $this->assertDatabaseCount('pcns_notifications', 1);
+        $this->assertDatabaseHas('pcns_notifications', [
+            'user_id' => 1,
+            'event_key' => $eventKey,
+            'record_type' => 'product',
+            'record_id' => '1',
+            'company_ref' => '1',
+        ]);
+        $row = DB::table('pcns_notifications')->first();
+        $body = json_decode((string) $row->body, true);
         $this->assertSame(
             'A batch of Test product (SKU-1) is expiring soon.',
-            $payload['notification']['body']['en'],
+            $body['en'],
         );
-        $this->assertSame([['user_id' => '1']], $payload['recipients']);
+        $this->assertDatabaseCount('pcns_events', 1);
+        $this->assertDatabaseHas('pcns_events', [
+            'event_key' => $eventKey,
+            'record_type' => 'product',
+            'record_id' => '1',
+            'recipient_count' => 1,
+            'status' => 'delivered',
+        ]);
+        Http::assertNothingSent();
     }
 
-    public function test_sandbox_and_disabled_modes(): void
+    public function test_companyless_record_uses_default_ref_and_admin_scope(): void
     {
-        $eventKey = $this->eventKey('purchase_order.approved');
+        $eventKey = $this->eventKey('inventory.low_stock');
         $this->enableRule($eventKey);
 
-        config(['pcns.sandbox' => true]);
-        DB::transaction(fn () => Outbox::emit($eventKey, Events::purchaseOrder(1)));
-        $this->assertDatabaseHas('pcns_outbox', ['status' => 'sandbox']);
-        $this->assertFalse(Outbox::dispatchOne(true));
+        DB::table('products')->where('id', 1)->update(['companyId' => null]);
+        $record = Events::product(1);
+        $this->assertSame('default', Events::companyRef($record));
 
-        config(['pcns.enabled' => false]);
-        DB::transaction(fn () => Outbox::emit($eventKey, Events::purchaseOrder(1)));
-        $this->assertDatabaseCount('pcns_outbox', 1);
-        $this->assertFalse(Outbox::dispatchOne(true));
+        DB::transaction(fn () => Outbox::emit($eventKey, $record));
+        $this->assertDatabaseHas('pcns_notifications', [
+            'user_id' => 1,
+            'event_key' => $eventKey,
+            'record_type' => 'product',
+            'record_id' => '1',
+            'company_ref' => 'default',
+        ]);
+        $this->assertSame('7', Events::companyRef((object) ['companyId' => 7]));
+        $this->assertSame('default', Events::companyRef((object) ['id' => 1]));
+
+        // Admins see every active company (without the super-admin `default` ref)
+        // and bypass every permission except notification.manage.
+        DB::table('users')->where('id', 2)->update(['isAdmin' => '1']);
+        $admin = User::find(2);
+        $this->assertSame([1, 2], \App\Pcns\Access::companies($admin)->pluck('id')->all());
+        $this->assertTrue(\App\Pcns\Access::allows($admin, 'purchase_order.approved.notify'));
+        $this->assertFalse(\App\Pcns\Access::allows($admin, 'notification.manage'));
     }
 }

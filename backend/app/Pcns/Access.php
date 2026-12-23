@@ -18,9 +18,9 @@ use Illuminate\Support\Facades\DB;
  * - Companies: super admins and admins see every active company; everyone
  *   else gets user_data_access (accessType=company, canView) + the companies
  *   of the sectors the user manages + users.defaultCompanyId.
- * - Records without a company use the reserved `default` ref, which is mapped
- *   in the hub catalog and added to super-admin company lists (the only users
- *   who may view company-less records) so the hub accepts the ref.
+ * - Records without a company use the reserved `default` ref, which is added
+ *   to super-admin company lists (the only users who may view company-less
+ *   records) so the inbox includes the ref.
  */
 final class Access
 {
@@ -226,40 +226,5 @@ final class Access
                 ->orderBy('id')
                 ->get(['id', 'name', 'companyId']),
         ];
-    }
-
-    /** Hub catalog sync: every user with the active flag the hub enforces. */
-    public static function catalogUsers(): array
-    {
-        return DB::table('users')
-            ->orderBy('id')
-            ->get(['id', 'name', 'status', 'isBanned', 'deleted_at'])
-            ->map(fn ($u) => [
-                'id' => (int) $u->id,
-                'name' => mb_substr((string) ($u->name ?? ('User '.$u->id)), 0, 150),
-                'active' => self::active($u),
-            ])
-            ->all();
-    }
-
-    /**
-     * Hub catalog sync: local company ids map to hub global companies, plus
-     * the reserved `default` ref used when a record has no companyId.
-     */
-    public static function catalogCompanies(): array
-    {
-        $companies = DB::table('companies')
-            ->whereNull('deleted_at')
-            ->orderBy('id')
-            ->get(['id', 'nameEn'])
-            ->map(fn ($c) => [
-                'local_company_id' => (string) $c->id,
-                'name' => mb_substr((string) ($c->nameEn ?? ('Company '.$c->id)), 0, 150),
-            ])
-            ->all();
-
-        $companies[] = ['local_company_id' => 'default', 'name' => 'Default'];
-
-        return $companies;
     }
 }
