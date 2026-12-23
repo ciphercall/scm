@@ -17,11 +17,16 @@ import { notifyError } from "@/lib/toast";
 /**
  * Notification context for the SCM shell.
  *
- * `NotificationProvider` renders the live (hub proxied) provider when
+ * `NotificationProvider` renders the live provider when
  * `VITE_PCNS_ENABLED === "true"` and a user is signed in, otherwise the static
- * demo inbox. Live mode polls (5 s until the WebSocket is up, then 45 s as
- * reconciliation), refreshes on tab visibility + `online`, and listens for the
- * `inbox.changed` Reverb signal.
+ * demo inbox. Live mode talks to the embedded PCNS on this application's own
+ * backend (`/api/v2/pcns/*`) and refreshes on tab visibility + `online`.
+ *
+ * `context.socket` decides whether realtime is used. When it is true the
+ * provider opens the same-origin Reverb socket (`inbox.changed`) and polls
+ * every 5 s until the socket is connected, then every 45 s as reconciliation.
+ * When it is false it never opens a socket and polls every 15 s in the
+ * foreground, 60 s while the tab is hidden.
  */
 const Inbox = createContext(null);
 
@@ -59,6 +64,7 @@ function RemoteProvider({ user, children }) {
   });
   const failures = useRef(0);
   const refresh = useCallback(() => setRevision((n) => n + 1), []);
+  const socketEnabled = context?.socket === true;
 
   useEffect(() => {
     if (!user) return undefined;
@@ -81,7 +87,10 @@ function RemoteProvider({ user, children }) {
     let stale = false;
     let timer;
     async function load() {
-      if (typeof document !== "undefined" && document.hidden) return;
+      if (typeof document !== "undefined" && document.hidden) {
+        if (!stale) timer = setTimeout(refresh, socketEnabled ? 45000 : 60000);
+        return;
+      }
       try {
         const [page, count] = await Promise.all([
           pcns.getInbox(),
@@ -104,10 +113,12 @@ function RemoteProvider({ user, children }) {
         failures.current = Math.min(failures.current + 1, 4);
       }
       if (!stale) {
-        timer = setTimeout(
-          refresh,
-          (socketConnected ? 45000 : 5000) * 2 ** failures.current,
-        );
+        const interval = socketEnabled
+          ? socketConnected
+            ? 45000
+            : 5000
+          : 15000;
+        timer = setTimeout(refresh, interval * 2 ** failures.current);
       }
     }
     load();
@@ -115,7 +126,7 @@ function RemoteProvider({ user, children }) {
       stale = true;
       clearTimeout(timer);
     };
-  }, [revision, socketConnected, user, refresh]);
+  }, [revision, socketConnected, socketEnabled, user, refresh]);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -124,13 +135,18 @@ function RemoteProvider({ user, children }) {
     };
     document.addEventListener("visibilitychange", visible);
     window.addEventListener("online", visible);
-    const stop = connectNotifications(visible, setSocketConnected);
+    let stop;
+    if (socketEnabled) {
+      stop = connectNotifications(visible, setSocketConnected);
+    } else {
+      setSocketConnected(false);
+    }
     return () => {
       stop?.();
       document.removeEventListener("visibilitychange", visible);
       window.removeEventListener("online", visible);
     };
-  }, [user, refresh]);
+  }, [user, refresh, socketEnabled]);
 
   const markAsRead = useCallback(
     async (id) => {

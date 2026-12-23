@@ -162,9 +162,10 @@ docker build -f deploy/Dockerfile --target web -t scm/web:latest .
 
 ## PCNS notifications (fleet)
 
-This app runs against its own isolated PCNS hub, fleet entry `pcns-scm` (`https://pcns-scm.ciphercall.dev`, upstream 8117/8118-style port range 8115-8118). The app's fleet entry sets `PCNS_ENABLED=true`, `PCNS_SANDBOX=false`, `PCNS_APP_CODE=scm_demo`, `PCNS_URL`, `PCNS_KEY_ID`, `PCNS_REVERB_URL`, `PCNS_REVERB_KEY`, `PCNS_FRONTEND_ORIGIN` and shares `PCNS_SECRET` with the hub entry via the gatekeeper `env.secretRefs` mechanism (`/opt/fleet/secrets/pcns_scm_secret`).
+PCNS runs **embedded** in this app: notifications are written to `pcns_notifications` / `pcns_events` in the app's own PostgreSQL database (migration `2026_12_28_000001_create_pcns_embedded_tables`). There is no separate hub service or subdomain. The fleet entry `scm` sets `PCNS_ENABLED=true`, `PCNS_SANDBOX=false`, `PCNS_APP_CODE=scm_demo`, `PCNS_FRONTEND_ORIGIN=https://scm.ciphercall.dev` and the `REVERB_*` credentials for the embedded realtime service.
 
+- Realtime: the `reverb` service (same `scm/app` image, `php artisan reverb:start --host=0.0.0.0 --port=8080`, network alias `scm-reverb` on `fleet-net`) is proxied through nginx `location /app/` on the same origin. The api container publishes `inbox.changed` to `PCNS_REVERB_INTERNAL_URL=http://scm-reverb:8080`. Leave `REVERB_APP_ID`/`REVERB_APP_KEY`/`REVERB_APP_SECRET` empty to disable realtime — `/api/v2/pcns/context` then reports `socket=false` and the SPA polls every 15 s.
 - `VITE_PCNS_ENABLED` is a build-time flag (defaults to `true` in `deploy/Dockerfile` and the web build args) so the SPA uses the live inbox; set `false` to keep the demo inbox.
-- After the first deploy/warm, run the one-off bootstrap inside the api container: `php artisan pcns:bootstrap` (syncs routes/event-types + user/company catalog). Add `--demo` on the demo to enable demo rules and seed a sample notification.
-- The scheduler container runs `pcns:dispatch`, `pcns:reminders`, `pcns:scan` and `pcns:sync-catalog`.
-- Hub contract and operations: https://github.com/ciphercall/pcns (`docs/INTEGRATION_GUIDE.md`, `docs/OPERATIONS.md`). Project runbook lives in the office repo's `docs/PCNS_*.md`.
+- After the first deploy/warm, run `php artisan migrate --force` (adds the embedded tables) and optionally `php artisan pcns:demo-seed` inside the api container to enable rules and seed a sample notification (`pcns:bootstrap`/`pcns:sync-registry`/`pcns:sync-catalog` are gone).
+- The scheduler container runs `pcns:reminders` (every minute) and `pcns:scan` (hourly); there is no `pcns:dispatch`.
+- Project runbook lives in the backend repo's `docs/PCNS_NOTIFICATION.md` and the frontend's `docs/PCNS_FRONTEND.md`.
