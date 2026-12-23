@@ -33,7 +33,5 @@ Schedule::command('app:escalate-overdue-approvals')->hourly();
 */
 require __DIR__.'/pcns-console.php';
 
-Schedule::command('pcns:dispatch')->everyFiveSeconds()->withoutOverlapping();
 Schedule::command('pcns:reminders')->everyMinute()->withoutOverlapping();
 Schedule::command('pcns:scan')->hourly()->withoutOverlapping();
-Schedule::command('pcns:sync-catalog')->hourly()->withoutOverlapping();
